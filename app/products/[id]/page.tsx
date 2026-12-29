@@ -4,22 +4,16 @@ import { notFound } from "next/navigation";
 import ProductCard from "@/components/ProductCard";
 import { getInventoryProductById } from "@/lib/inventory";
 import { getAvailability, getAvailabilityLabel } from "@/lib/availability";
-import { formatPriceDisplay } from "@/lib/format";
+import { formatPriceDisplay, parseNumericPrice } from "@/lib/format";
 import { getSiteUrl } from "@/lib/site";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
-async function loadProduct(id: string) {
-  try {
-    return await getInventoryProductById(id);
-  } catch {
-    return null;
-  }
-}
-
 export async function generateMetadata({ params }: RouteParams): Promise<Metadata> {
   const { id } = await params;
-  const product = await loadProduct(id);
+  // Storage failures must throw (500), never look like a missing product (404),
+  // or search engines could drop the listing during an outage.
+  const product = await getInventoryProductById(id);
   // Resolve the 404 before the response streams so the status code is a real 404.
   if (!product) notFound();
 
@@ -47,12 +41,12 @@ export async function generateMetadata({ params }: RouteParams): Promise<Metadat
 
 export default async function ProductPage({ params }: RouteParams) {
   const { id } = await params;
-  const product = await loadProduct(id);
+  const product = await getInventoryProductById(id);
   if (!product) notFound();
 
   const siteUrl = getSiteUrl();
   const status = getAvailability(product.preorder ?? false, product.stock);
-  const numericPrice = Number(product.price.replace(/[^\d.]/g, ""));
+  const numericPrice = parseNumericPrice(product.price);
   const image = product.images[0];
 
   const jsonLd = {
@@ -62,7 +56,7 @@ export default async function ProductPage({ params }: RouteParams) {
     ...(image
       ? { image: image.startsWith("/") ? `${siteUrl}${image}` : image }
       : {}),
-    ...(Number.isFinite(numericPrice) && product.price.trim().length > 0
+    ...(numericPrice !== null
       ? {
           offers: {
             "@type": "Offer",

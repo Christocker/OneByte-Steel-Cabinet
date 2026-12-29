@@ -348,7 +348,11 @@ export async function createProduct(input: CreateProductInput): Promise<CatalogP
         updated_at: now,
       };
       try {
-        await writeSupabase(config, "POST", "cabinet_products", product as unknown as Record<string, unknown>);
+        const row: Record<string, unknown> = { ...product };
+        // The column defaults to false, so only send it when set. Creation then
+        // keeps working even before migration 008 has added the column.
+        if (!product.assembly_recommended) delete row.assembly_recommended;
+        await writeSupabase(config, "POST", "cabinet_products", row);
         saved = true;
         break;
       } catch (error) {
