@@ -44,3 +44,13 @@ export function formatPriceInput(raw: string): string {
   const rest = cleaned.slice(digits.length);
   return `${digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}${rest}`;
 }
+
+// Numeric price for structured data. Prices are free text, so anything that is
+// not one plain amount ("Call for price", "5xxx", "5800-6200") returns null
+// rather than publishing a wrong number to search engines.
+export function parseNumericPrice(value: string): number | null {
+  const cleaned = value.replace(/[₱,\s]/g, "");
+  if (!/^\d+(\.\d+)?$/.test(cleaned)) return null;
+  const price = Number(cleaned);
+  return Number.isFinite(price) && price > 0 ? price : null;
+}

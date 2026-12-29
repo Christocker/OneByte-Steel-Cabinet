@@ -3,6 +3,7 @@ import Reveal from "./Reveal";
 import { getInventory, InventoryConfigurationError } from "@/lib/inventory";
 import { CatalogConfigurationError } from "@/lib/catalog";
 import { getAvailability } from "@/lib/availability";
+import { parseNumericPrice } from "@/lib/format";
 import { getSiteUrl } from "@/lib/site";
 
 async function getPublicInventory() {
@@ -41,8 +42,7 @@ export default async function Products() {
     "@context": "https://schema.org",
     "@type": "ItemList",
     itemListElement: inventory.map((product, index) => {
-      const priceDigits = product.price.replace(/[^\d.]/g, "");
-      const numericPrice = priceDigits.length > 0 ? Number(priceDigits) : Number.NaN;
+      const numericPrice = parseNumericPrice(product.price);
       const image = product.images[0]
         ? product.images[0].startsWith("/")
           ? `${siteUrl}${product.images[0]}`
@@ -55,7 +55,7 @@ export default async function Products() {
           "@type": "Product",
           name: product.name,
           ...(image ? { image } : {}),
-          offers: Number.isFinite(numericPrice)
+          offers: numericPrice !== null
             ? {
                 "@type": "Offer",
                 priceCurrency: "PHP",
