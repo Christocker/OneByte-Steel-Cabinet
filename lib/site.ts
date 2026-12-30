@@ -1,4 +1,7 @@
 export function getSiteUrl(): string {
+  // Set SITE_URL when hosting somewhere other than Vercel.
+  const configured = process.env.SITE_URL?.trim();
+  if (configured) return configured.replace(/\/+$/, "");
   if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
     return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
   }

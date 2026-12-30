@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import ContactLinks from "@/components/ContactLinks";
 import ProductCard from "@/components/ProductCard";
+import { Icon } from "@/components/ui/Icon";
 import { getInventoryProductById } from "@/lib/inventory";
 import { getAvailability, getAvailabilityLabel } from "@/lib/availability";
 import { formatPriceDisplay, parseNumericPrice } from "@/lib/format";
@@ -75,23 +77,26 @@ export default async function ProductPage({ params }: RouteParams) {
   };
 
   return (
-    <main className="min-h-screen bg-beige pb-24 text-navy sm:pb-0">
-      <div className="mx-auto max-w-3xl px-6 py-10 sm:px-8">
-        <Link
-          href="/"
-          className="text-sm font-semibold text-navy/70 transition-colors hover:text-navy"
-        >
-          ← Back to all cabinets
+    <main className="container-page max-w-[720px] pb-[max(40px,env(safe-area-inset-bottom))]">
+      <div className="sticky top-0 z-30 -mx-1.5 pt-[max(10px,env(safe-area-inset-top))]">
+        <Link href="/#products" className="chrome press inline-flex h-12 items-center gap-1 rounded-full pl-3 pr-5 text-[17px] font-semibold text-navy">
+          <Icon name="left" className="size-5" strokeWidth={2.4} />
+          All Cabinets
         </Link>
+      </div>
 
-        <div className="mt-6">
-          <ProductCard product={product} />
-        </div>
+      <div className="stagger mt-5">
+        <ProductCard product={product} standalone />
 
-        <p className="mt-6 text-sm text-navy/70">
+        <p className="mt-5 px-2 text-[15px] leading-relaxed text-muted">
           Prices and stock may change without prior notice. Message us to confirm
           availability, delivery fee, and pick-up schedule.
         </p>
+
+        <section className="mt-8">
+          <h2 className="mb-3 px-2 text-[22px] font-bold tracking-tight">Message Us</h2>
+          <ContactLinks />
+        </section>
       </div>
 
       <script

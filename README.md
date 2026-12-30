@@ -58,6 +58,10 @@ shareable image of the catalog with optional In Stock / Out of Stock / Pre-Order
 **Gallery** section below the products lets the admin upload new photos, remove existing ones, and
 drag photos to reorder them.
 
+## Hosting on the laptop
+
+The site can also run from the laptop at its own public address. See [deploy/README.md](deploy/README.md).
+
 ## Verification
 
 ```bash

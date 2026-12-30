@@ -1,57 +1,34 @@
-import Reveal from "./Reveal";
+import SectionHeading from "./SectionHeading";
+import { Icon } from "./ui/Icon";
 
 const steps = [
   {
-    number: "01",
     title: "Message Us",
     text: "Send us a message on Facebook, Viber, WhatsApp, or call us.",
   },
   {
-    number: "02",
     title: "Pick Your Design",
     text: "Choose from our designs, or ask us to show you the full collection.",
   },
+  { title: "Pay Your Way", payment: true },
   {
-    number: "03",
-    title: "Pay Your Way",
-    text: "",
-    payment: true,
-  },
-  {
-    number: "04",
     title: "Receive Your Cabinet",
     text: "Get your cabinet — delivered to you or ready for pick up.",
   },
 ];
 
-function StepNumber({ number }: { number: string }) {
-  return (
-    <div className="relative z-10 flex h-20 w-20 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-navy to-navy-light text-3xl font-black text-white shadow-lg shadow-navy/30 ring-8 ring-beige">
-      {number}
-    </div>
-  );
-}
-
 function PaymentOptions() {
   return (
-    <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-      <div className="rounded-2xl border-2 border-emerald-700/30 bg-emerald-100/70 p-5 text-left">
-        <p className="text-base font-bold text-emerald-900">Via Lalamove</p>
-        <span className="mt-2 inline-flex rounded-full bg-emerald-600/90 px-3 py-1 text-sm font-semibold text-white">
-          Pay at pick up
-        </span>
-        <p className="mt-3 text-base leading-relaxed text-navy/80">
+    <div className="mt-3 grid gap-2.5">
+      <div className="rounded-2xl bg-emerald-600/10 p-3.5">
+        <p className="text-[15px] font-semibold text-emerald-900">Via Lalamove: pay at pick up</p>
+        <p className="mt-0.5 text-[15px] leading-snug text-muted">
           Lalamove won&apos;t leave until the payment is complete.
         </p>
       </div>
-      <div className="rounded-2xl border-2 border-navy/40 bg-navy/5 p-5 text-left">
-        <p className="text-base font-bold text-navy">We Deliver</p>
-        <span className="mt-2 inline-flex rounded-full bg-navy px-3 py-1 text-sm font-semibold text-white">
-          Pay after delivery
-        </span>
-        <p className="mt-3 text-base leading-relaxed text-navy/80">
-          We deliver first, then you pay.
-        </p>
+      <div className="rounded-2xl bg-navy/[0.08] p-3.5">
+        <p className="text-[15px] font-semibold">We deliver: pay after delivery</p>
+        <p className="mt-0.5 text-[15px] leading-snug text-muted">We deliver first, then you pay.</p>
       </div>
     </div>
   );
@@ -59,71 +36,35 @@ function PaymentOptions() {
 
 export default function HowToOrder() {
   return (
-    <section id="how-to-order" className="mx-auto max-w-7xl border-t-2 border-beige-deep px-6 py-24 sm:px-8 sm:py-28">
-      <Reveal className="text-center">
-        <p className="text-sm font-semibold uppercase tracking-[0.3em] text-navy">
-          How to Order
-        </p>
-        <h2 className="mt-3 text-5xl font-bold text-navy sm:text-6xl lg:text-7xl">
-          Ordering is Easy
-        </h2>
-        <p className="mx-auto mt-4 max-w-xl text-xl text-navy/80">
-          Four simple steps, and your cabinet is on its way.
-        </p>
-      </Reveal>
+    <section id="how-to-order" className="container-page py-14 sm:py-20">
+      <SectionHeading eyebrow="How to Order" title="Ordering is Easy">
+        <p>Four simple steps, and your cabinet is on its way.</p>
+      </SectionHeading>
 
-      <div className="relative mt-24 hidden lg:block">
-        <div className="absolute left-10 right-10 top-10 border-t-2 border-dashed border-navy/20" />
-        <div className="grid grid-cols-4 gap-8">
-          {steps.map((s, i) => (
-            <Reveal
-              key={s.number}
-              className="relative flex flex-col items-center text-center"
-              delay={i * 100}
-            >
-              <StepNumber number={s.number} />
-              <h3 className="mt-6 text-xl font-bold text-navy">{s.title}</h3>
-              {s.payment ? (
+      <ol className="mt-10 grid gap-3 sm:gap-5 md:grid-cols-2 lg:grid-cols-4">
+        {steps.map((step, i) => (
+          <li key={step.title} className="glass reveal flex gap-4 p-4 sm:p-5 lg:flex-col">
+            <span className="glass-icon text-xl font-bold">
+              <span>{i + 1}</span>
+            </span>
+            <div className="min-w-0 flex-1">
+              <h3 className="pt-0.5 text-[19px] font-bold tracking-tight">{step.title}</h3>
+              {step.payment ? (
                 <PaymentOptions />
               ) : (
-                <p className="mt-3 text-base leading-relaxed text-navy/80">{s.text}</p>
+                <p className="mt-1 text-[16px] leading-relaxed text-muted">{step.text}</p>
               )}
-            </Reveal>
-          ))}
-        </div>
-      </div>
+            </div>
+          </li>
+        ))}
+      </ol>
 
-      <div className="relative mt-16 lg:hidden">
-        <div className="absolute bottom-6 left-10 top-6 border-l-2 border-dashed border-navy/25" />
-        <div className="space-y-12">
-          {steps.map((s, i) => (
-            <Reveal key={s.number} className="relative flex gap-5" delay={i * 100}>
-              <StepNumber number={s.number} />
-              <div className="flex-1 pt-2">
-                <h3 className="text-xl font-bold text-navy">{s.title}</h3>
-                {s.payment ? (
-                  <PaymentOptions />
-                ) : (
-                  <p className="mt-3 text-base leading-relaxed text-navy/80">{s.text}</p>
-                )}
-              </div>
-            </Reveal>
-          ))}
-        </div>
-      </div>
-
-      <Reveal className="mt-16 text-center">
-        <a
-          href="#contact"
-          className="inline-flex items-center gap-3 rounded-2xl bg-navy px-12 py-5 text-lg font-semibold text-white transition-all duration-300 hover:bg-navy-light hover:shadow-xl hover:shadow-navy/30 active:scale-95"
-        >
+      <div className="mt-8 text-center">
+        <a href="#contact" className="btn btn-primary">
           Start Your Order
-          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-            <path d="M5 12h14" />
-            <path d="M12 5l7 7-7 7" />
-          </svg>
+          <Icon name="right" className="size-5" strokeWidth={2.4} />
         </a>
-      </Reveal>
+      </div>
     </section>
   );
 }

@@ -5,26 +5,29 @@ import type { InventoryProduct } from "@/lib/products";
 import CatalogCardShell from "./CatalogCardShell";
 import PhotoLightbox from "./PhotoLightbox";
 
-export default function ProductCard({ product }: { product: InventoryProduct }) {
-  const [open, setOpen] = useState(false);
-  const [index, setIndex] = useState(0);
+export default function ProductCard({
+  product,
+  standalone = false,
+}: {
+  product: InventoryProduct;
+  /** Shown on its own page, so it is the page heading and needs no link. */
+  standalone?: boolean;
+}) {
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   return (
     <>
       <CatalogCardShell
         product={product}
-        linkToProduct
-        onThumbnailClick={(i) => {
-          setIndex(i);
-          setOpen(true);
-        }}
+        linkToProduct={!standalone}
+        heading={standalone ? "h1" : "h3"}
+        onThumbnailClick={setOpenIndex}
       />
 
       <PhotoLightbox
         images={product.images}
-        open={open}
-        startIndex={index}
-        onClose={() => setOpen(false)}
+        openIndex={openIndex}
+        onClose={() => setOpenIndex(null)}
         label={`${product.name} photo viewer`}
         altPrefix={product.name}
       />

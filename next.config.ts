@@ -1,7 +1,12 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Lets a test build run beside the live site without replacing it.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
+  poweredByHeader: false,
   images: {
+    // Each upload gets a new URL, so resized photos can be kept for a month.
+    minimumCacheTTL: 60 * 60 * 24 * 30,
     remotePatterns: [
       {
         protocol: "https",

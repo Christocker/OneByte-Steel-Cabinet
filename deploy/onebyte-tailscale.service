@@ -1,0 +1,20 @@
+[Unit]
+Description=Separate Tailscale connection for OneByte Steel Cabinets (public address "onebyte")
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+# Runs beside the Tailscale connections used by CampusOS, Solis Monitor and
+# Project Kandili and shares nothing with them: own identity, own socket, no
+# changes to the laptop's network.
+StateDirectory=onebyte-tailscale
+StateDirectoryMode=0700
+RuntimeDirectory=onebyte-tailscale
+RuntimeDirectoryMode=0700
+ExecStart=/usr/sbin/tailscaled --tun=userspace-networking --statedir=%S/onebyte-tailscale --socket=%t/onebyte-tailscale/tailscaled.sock --port=0
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

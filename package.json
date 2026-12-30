@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "laptop": "next start --hostname 127.0.0.1 --port 3200",
     "lint": "eslint",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "hash-password": "node scripts/hash-password.mjs"

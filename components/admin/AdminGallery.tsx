@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRef, useState, type DragEvent } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import type { GalleryPhoto } from "@/lib/gallery";
+import { Icon } from "@/components/ui/Icon";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -295,10 +296,10 @@ export default function AdminGallery({
     <section aria-labelledby="admin-gallery-title">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 id="admin-gallery-title" className="text-xl font-bold text-navy">
+          <h2 id="admin-gallery-title" className="text-[26px] font-bold tracking-tight">
             Gallery
           </h2>
-          <p className="mt-1 text-sm text-navy/60">
+          <p className="mt-1 text-[15px] text-muted">
             {editing
               ? "Drag photos by holding them to reorder. Use the × button to remove, or the tile after the last photo to add."
               : "Photos shown in the public “In Use” gallery. Select Edit to add, remove, or reorder photos."}
@@ -307,45 +308,16 @@ export default function AdminGallery({
 
         <div className="flex items-center gap-3">
           {savingOrder && (
-            <span className="text-xs font-semibold text-navy/50">Saving order…</span>
+            <span className="text-[13px] font-semibold text-muted">Saving order…</span>
           )}
           <button
             type="button"
             onClick={() => setEditing((current) => !current)}
             disabled={!storageAvailable || uploading || savingOrder}
             aria-pressed={editing}
-            className={`inline-flex items-center gap-2 rounded-xl border-2 px-5 py-3 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-              editing
-                ? "border-navy bg-navy text-white hover:bg-navy-light"
-                : "border-navy/25 text-navy hover:bg-navy hover:text-white"
-            }`}
+            className={`btn btn-sm ${editing ? "btn-primary" : "btn-tinted"}`}
           >
-            {editing ? (
-              <svg
-                className="h-4 w-4"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2.5}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M5 12l5 5L20 7" />
-              </svg>
-            ) : (
-              <svg
-                className="h-4 w-4"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M12 20h9" />
-                <path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" />
-              </svg>
-            )}
+            <Icon name={editing ? "check" : "pencil"} className="size-4" strokeWidth={2.4} />
             {editing ? "Done" : "Edit"}
           </button>
         </div>
@@ -354,7 +326,7 @@ export default function AdminGallery({
       {!storageAvailable && (
         <p
           role="alert"
-          className="mt-4 rounded-xl border border-amber-700/30 bg-amber-100/70 px-4 py-3 text-sm font-medium text-amber-900"
+          className="mt-4 rounded-2xl bg-amber-100 px-4 py-3 text-[15px] font-medium text-amber-900"
         >
           Gallery storage is not ready. Apply{" "}
           <code className="font-mono">supabase/migrations/009_cabinet_gallery.sql</code>{" "}
@@ -365,19 +337,19 @@ export default function AdminGallery({
       <p
         role={noticeError ? "alert" : "status"}
         aria-live="polite"
-        className={`mt-4 min-h-5 text-sm font-semibold ${
-          noticeError ? "text-red-700" : "text-emerald-800"
+        className={`mt-3 min-h-5 text-[15px] font-semibold ${
+          noticeError ? "text-danger" : "text-emerald-800"
         }`}
       >
         {notice}
       </p>
 
       {photos.length === 0 && !editing ? (
-        <p className="mt-2 rounded-2xl border-2 border-dashed border-beige-deep bg-beige-soft px-6 py-10 text-center text-sm font-medium text-navy/50">
+        <p className="glass mt-2 px-6 py-10 text-center text-[15px] text-muted">
           No gallery photos yet. Select Edit to add the first one.
         </p>
       ) : (
-        <div className="mt-2 grid gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
           {photos.map((photo, index) => (
             <motion.div
               key={photo.id}
@@ -387,11 +359,11 @@ export default function AdminGallery({
                   ? { duration: 0 }
                   : { type: "spring", stiffness: 380, damping: 32, mass: 0.7 }
               }
-              className={`group relative overflow-hidden rounded-2xl border-2 border-beige-deep bg-beige-soft shadow-lg shadow-navy/10 transition-[border-color,box-shadow,opacity] ${
+              className={`relative overflow-hidden rounded-[20px] transition-opacity ${
                 draggingId === photo.id
-                  ? "opacity-40 ring-2 ring-navy/50"
+                  ? "opacity-40"
                   : overId === photo.id && draggingId
-                    ? "border-navy/50 ring-2 ring-navy/30"
+                    ? "ring-3 ring-navy-light"
                     : ""
               }`}
             >
@@ -407,7 +379,7 @@ export default function AdminGallery({
                     : ""
                 }`}
               >
-                <div className="relative aspect-[3/4] w-full bg-beige">
+                <div className="relative aspect-[3/4] w-full bg-navy/[0.06]">
                   <Image
                     src={photo.url}
                     alt={`Gallery photo ${index + 1}`}
@@ -418,12 +390,12 @@ export default function AdminGallery({
                   />
                 </div>
 
-                <span className="pointer-events-none absolute left-2 top-2 flex h-7 min-w-7 items-center justify-center rounded-full border border-white/50 bg-navy/80 px-2 text-xs font-bold text-white shadow-md backdrop-blur">
+                <span className="pointer-events-none absolute left-2 top-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-navy/85 px-2 text-[13px] font-bold text-white">
                   #{index + 1}
                 </span>
 
                 {editing && (
-                  <span className="pointer-events-none absolute bottom-2 left-2 inline-flex items-center gap-1.5 rounded-full bg-navy/80 px-2.5 py-1 text-[11px] font-semibold text-white shadow-md backdrop-blur">
+                  <span className="pointer-events-none absolute bottom-2 left-2 inline-flex items-center gap-1.5 rounded-full bg-navy/85 px-2.5 py-1 text-[11px] font-semibold text-white">
                     <svg
                       className="h-3 w-3"
                       viewBox="0 0 24 24"
@@ -449,21 +421,12 @@ export default function AdminGallery({
                     draggable={false}
                     aria-label={`Remove gallery photo ${index + 1}`}
                     title="Remove photo"
-                    className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/85 text-navy shadow-lg backdrop-blur-md transition-all duration-200 hover:scale-105 hover:bg-white hover:text-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:cursor-wait disabled:opacity-60"
+                    className="press absolute right-1.5 top-1.5 flex size-10 items-center justify-center rounded-full bg-white text-danger shadow-md disabled:cursor-wait disabled:opacity-60"
                   >
                     {removingId === photo.id ? (
                       <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-navy/30 border-t-navy" />
                     ) : (
-                      <svg
-                        className="h-4 w-4"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                        strokeLinecap="round"
-                      >
-                        <path d="M6 6l12 12M18 6L6 18" />
-                      </svg>
+                      <Icon name="close" className="size-4" strokeWidth={2.6} />
                     )}
                   </button>
                 )}
@@ -473,28 +436,17 @@ export default function AdminGallery({
 
           {editing && (
             <label
-              className={`group flex aspect-[3/4] w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed bg-beige-soft/60 px-4 text-center transition-colors ${
+              className={`press relative flex aspect-[3/4] w-full flex-col items-center justify-center rounded-[20px] bg-navy/[0.08] px-4 text-center text-navy ${
                 uploading || !storageAvailable || savingOrder
-                  ? "cursor-not-allowed border-beige-deep text-navy/30"
-                  : "cursor-pointer border-beige-deep text-navy/55 hover:border-navy/40 hover:bg-beige-soft hover:text-navy"
+                  ? "cursor-not-allowed opacity-50"
+                  : "cursor-pointer"
               }`}
             >
-              <span className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-current transition-transform duration-200 group-hover:scale-105">
-                <svg
-                  className="h-5 w-5"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                >
-                  <path d="M12 5v14M5 12h14" />
-                </svg>
-              </span>
-              <span className="mt-3 text-sm font-semibold">
+              <Icon name="plus" className="size-9" />
+              <span className="mt-2 text-[15px] font-semibold">
                 {uploading ? "Uploading..." : "Add photos"}
               </span>
-              <span className="mt-1 text-[11px] font-medium">JPG, PNG, WebP · 5MB max</span>
+              <span className="mt-1 text-[13px] text-muted">JPG, PNG, WebP · 5MB max</span>
               <input
                 ref={fileRef}
                 type="file"
@@ -502,7 +454,7 @@ export default function AdminGallery({
                 multiple
                 disabled={uploading || !storageAvailable || savingOrder}
                 onChange={(event) => handleFiles(event.target.files)}
-                className="hidden"
+                className="sr-only"
               />
             </label>
           )}

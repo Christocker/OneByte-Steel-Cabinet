@@ -65,7 +65,7 @@ export default function PriceInput({ id, value, onChange, invalid, describedBy }
       onChange={handleChange}
       aria-invalid={invalid}
       aria-describedby={describedBy}
-      className="mt-2 h-12 w-full rounded-xl border-2 border-beige-deep bg-beige px-4 text-center text-lg font-bold text-navy outline-none transition-colors focus:border-navy aria-[invalid=true]:border-red-500"
+      className="field mt-1.5 text-center !text-lg font-bold"
     />
   );
 }
