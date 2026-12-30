@@ -1,0 +1,20 @@
+[Unit]
+Description=OneByte Steel Cabinets website
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=/home/chris/Documents/Default Project/OneByte-Steel-Cabinet
+# Update this path if you change your Node.js version with nvm.
+Environment=PATH=/home/chris/.nvm/versions/node/v22.23.2/bin:/usr/local/bin:/usr/bin:/bin
+Environment=NODE_ENV=production
+Environment=NEXT_TELEMETRY_DISABLED=1
+# Keeps memory use low while photos are being resized.
+Environment=MALLOC_ARENA_MAX=2
+ExecStart=/home/chris/.nvm/versions/node/v22.23.2/bin/npm run laptop
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

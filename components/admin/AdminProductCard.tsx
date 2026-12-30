@@ -5,10 +5,14 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import type { InventoryProduct } from "@/lib/products";
 import { parseStockValue, MAX_STOCK } from "@/lib/inventory-validation";
 import { MAX_IMAGES } from "@/lib/image-urls";
+import { shrinkPhoto } from "@/lib/shrink-photo";
 import { buildDimensions, parseDimensions, type DimensionUnit } from "@/lib/dimensions";
 import { toTitleCase, capitalizeWordStarts } from "@/lib/product-name";
 import CatalogCardShell from "@/components/CatalogCardShell";
 import PhotoLightbox from "@/components/PhotoLightbox";
+import { ConfirmAlert } from "@/components/ui/Dialog";
+import { Icon } from "@/components/ui/Icon";
+import { Switch } from "@/components/ui/Switch";
 import PriceInput from "./PriceInput";
 
 type AdminProductCardProps = {
@@ -123,11 +127,12 @@ export default function AdminProductCard({
     showNotice("");
   }
 
-  // Refresh the editable fields from the saved product whenever edit mode opens.
+  // Start from the saved product whenever edit mode opens or closes, so
+  // discarded changes don't keep counting as unsaved.
   const [prevEditing, setPrevEditing] = useState(editing);
   if (editing !== prevEditing) {
     setPrevEditing(editing);
-    if (editing) resetForm();
+    resetForm();
   }
 
   function cancelEdit() {
@@ -151,7 +156,7 @@ export default function AdminProductCard({
     const skipped: string[] = [];
     const remaining = MAX_IMAGES - images.length;
     for (let i = 0; i < files.length; i++) {
-      const file = files[i];
+      const file = await shrinkPhoto(files[i]);
       if (newUrls.length >= remaining) {
         skipped.push(`${file.name} (limit ${MAX_IMAGES} images)`);
         continue;
@@ -169,6 +174,10 @@ export default function AdminProductCard({
       fd.append("product_id", product.id);
       try {
         const res = await fetch("/api/upload", { method: "POST", body: fd });
+        if (res.status === 401) {
+          onUnauthorized();
+          return;
+        }
         if (res.ok) {
           const data = (await res.json()) as { url?: string };
           if (data.url) newUrls.push(data.url);
@@ -320,13 +329,13 @@ export default function AdminProductCard({
       <CatalogCardShell
         product={editing ? preview : product}
         showStock
-        onThumbnailClick={(index) => setLightboxIndex(index)}
+        onThumbnailClick={setLightboxIndex}
       >
         {editing ? (
           <form id={`edit-panel-${product.id}`} onSubmit={handleSave} className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label htmlFor={`name-${product.id}`} className="text-xs font-semibold text-navy">
+                <label htmlFor={`name-${product.id}`} className="text-[15px] font-semibold">
                   Product name
                 </label>
                 <input
@@ -335,13 +344,13 @@ export default function AdminProductCard({
                   onChange={(e) => setName(capitalizeWordStarts(e.target.value))}
                   onBlur={() => setName(toTitleCase(name.trim()))}
                   maxLength={200}
-                  className="mt-1 h-10 w-full rounded-lg border-2 border-beige-deep bg-beige px-3 text-sm text-navy outline-none focus:border-navy aria-[invalid=true]:border-red-500"
+                  className="field mt-1.5"
                   aria-invalid={Boolean(errors.name)}
                 />
-                {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name}</p>}
+                {errors.name && <p className="mt-1.5 text-[13px] font-medium text-danger">{errors.name}</p>}
               </div>
               <div>
-                <label htmlFor={`brand-${product.id}`} className="text-xs font-semibold text-navy">
+                <label htmlFor={`brand-${product.id}`} className="text-[15px] font-semibold">
                   Brand
                 </label>
                 <input
@@ -349,15 +358,15 @@ export default function AdminProductCard({
                   value={brand}
                   onChange={(e) => setBrand(e.target.value)}
                   maxLength={100}
-                  className="mt-1 h-10 w-full rounded-lg border-2 border-beige-deep bg-beige px-3 text-sm text-navy outline-none focus:border-navy aria-[invalid=true]:border-red-500"
+                  className="field mt-1.5"
                   aria-invalid={Boolean(errors.brand)}
                 />
-                {errors.brand && <p className="mt-1 text-xs text-red-600">{errors.brand}</p>}
+                {errors.brand && <p className="mt-1.5 text-[13px] font-medium text-danger">{errors.brand}</p>}
               </div>
             </div>
 
             <div>
-              <label htmlFor={`price-${product.id}`} className="text-xs font-semibold text-navy">
+              <label htmlFor={`price-${product.id}`} className="text-[15px] font-semibold">
                 Price
               </label>
               <PriceInput
@@ -366,11 +375,11 @@ export default function AdminProductCard({
                 onChange={setPrice}
                 invalid={Boolean(errors.price)}
               />
-              {errors.price && <p className="mt-1 text-xs text-red-600">{errors.price}</p>}
+              {errors.price && <p className="mt-1.5 text-[13px] font-medium text-danger">{errors.price}</p>}
             </div>
 
             <div>
-              <span className="text-xs font-semibold text-navy">Dimensions (H × W × L)</span>
+              <span className="text-[15px] font-semibold">Dimensions (H × W × L)</span>
               <div className="mt-1 grid grid-cols-4 gap-2">
                 <input
                   type="number"
@@ -379,7 +388,7 @@ export default function AdminProductCard({
                   onChange={(e) => setDimH(e.target.value)}
                   placeholder="H"
                   aria-label="Height"
-                  className="h-10 w-full rounded-lg border-2 border-beige-deep bg-beige px-2 text-center text-sm text-navy outline-none focus:border-navy"
+                  className="field mt-1.5 !px-1 text-center"
                 />
                 <input
                   type="number"
@@ -388,7 +397,7 @@ export default function AdminProductCard({
                   onChange={(e) => setDimW(e.target.value)}
                   placeholder="W"
                   aria-label="Width"
-                  className="h-10 w-full rounded-lg border-2 border-beige-deep bg-beige px-2 text-center text-sm text-navy outline-none focus:border-navy"
+                  className="field mt-1.5 !px-1 text-center"
                 />
                 <input
                   type="number"
@@ -397,153 +406,117 @@ export default function AdminProductCard({
                   onChange={(e) => setDimD(e.target.value)}
                   placeholder="L"
                   aria-label="Length"
-                  className="h-10 w-full rounded-lg border-2 border-beige-deep bg-beige px-2 text-center text-sm text-navy outline-none focus:border-navy"
+                  className="field mt-1.5 !px-1 text-center"
                 />
                 <select
                   value={dimUnit}
                   onChange={(e) => setDimUnit(e.target.value as DimensionUnit)}
                   aria-label="Dimension unit"
-                  className="h-10 w-full rounded-lg border-2 border-beige-deep bg-beige px-1 text-center text-sm font-semibold text-navy outline-none focus:border-navy"
+                  className="field mt-1.5 !px-1 text-center"
                 >
                   <option value="cm">cm</option>
                   <option value="in">in</option>
                 </select>
               </div>
-              {dimensions && <p className="mt-1 text-xs text-navy/40">Preview: {dimensions}</p>}
-              {errors.dimensions && <p className="mt-1 text-xs text-red-600">{errors.dimensions}</p>}
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor={`stock-${product.id}`} className="text-xs font-semibold text-navy">
-                  Stock quantity
-                </label>
-                <div className="mt-1 flex items-stretch gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setStock(String(Math.max(0, (stockNumber ?? 0) - 1)))}
-                    aria-label={`Decrease ${product.name} stock`}
-                    className="h-10 w-10 flex-shrink-0 rounded-lg border-2 border-beige-deep bg-beige text-lg font-bold text-navy transition-colors hover:border-navy hover:bg-navy hover:text-white"
-                  >
-                    −
-                  </button>
-                  <input
-                    id={`stock-${product.id}`}
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    value={stock}
-                    onChange={(e) => setStock(e.target.value)}
-                    aria-invalid={Boolean(errors.stock)}
-                    className="min-w-0 flex-1 rounded-lg border-2 border-beige-deep bg-beige px-3 text-center text-sm font-bold text-navy outline-none focus:border-navy aria-[invalid=true]:border-red-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setStock(String((stockNumber ?? 0) + 1))}
-                    aria-label={`Increase ${product.name} stock`}
-                    className="h-10 w-10 flex-shrink-0 rounded-lg border-2 border-beige-deep bg-beige text-lg font-bold text-navy transition-colors hover:border-navy hover:bg-navy hover:text-white"
-                  >
-                    +
-                  </button>
-                </div>
-                {errors.stock && <p className="mt-1 text-xs text-red-600">{errors.stock}</p>}
-              </div>
-
-              <div>
-                <span className="text-xs font-semibold text-navy">Pre-Order</span>
-                <div className="mt-1 flex h-10 items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setPreorder((prev) => !prev)}
-                    aria-label="Pre-order"
-                    aria-pressed={preorder}
-                    className={`relative inline-flex h-7 w-14 flex-shrink-0 items-center rounded-full transition-colors duration-300 ${
-                      preorder ? "bg-amber-500" : "bg-navy/20"
-                    }`}
-                  >
-                    <span
-                      className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform duration-300 ${
-                        preorder ? "translate-x-7" : "translate-x-1"
-                      }`}
-                    />
-                  </button>
-                  <span className="text-sm font-medium text-navy">{preorder ? "ON" : "OFF"}</span>
-                </div>
-              </div>
+              {dimensions && <p className="mt-1.5 text-[13px] text-muted">Preview: {dimensions}</p>}
+              {errors.dimensions && <p className="mt-1.5 text-[13px] font-medium text-danger">{errors.dimensions}</p>}
             </div>
 
             <div>
-              <span className="text-xs font-semibold text-navy">Onsite Assembly Recommended</span>
-              <div className="mt-1 flex h-10 items-center gap-3">
+              <label htmlFor={`stock-${product.id}`} className="text-[15px] font-semibold">
+                Stock quantity
+              </label>
+              <div className="mt-1.5 flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setAssemblyRecommended((prev) => !prev)}
-                  aria-label="Onsite assembly recommended"
-                  aria-pressed={assemblyRecommended}
-                  className={`relative inline-flex h-7 w-14 flex-shrink-0 items-center rounded-full transition-colors duration-300 ${
-                    assemblyRecommended ? "bg-amber-500" : "bg-navy/20"
-                  }`}
+                  onClick={() => setStock(String(Math.max(0, (stockNumber ?? 0) - 1)))}
+                  aria-label={`Decrease ${product.name} stock`}
+                  className="press flex size-12 shrink-0 items-center justify-center rounded-full bg-navy/10 text-navy"
                 >
-                  <span
-                    className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform duration-300 ${
-                      assemblyRecommended ? "translate-x-7" : "translate-x-1"
-                    }`}
-                  />
+                  <Icon name="minus" className="size-5" strokeWidth={2.4} />
                 </button>
-                <span className="text-sm font-medium text-navy">
-                  {assemblyRecommended ? "ON" : "OFF"}
-                </span>
+                <input
+                  id={`stock-${product.id}`}
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={stock}
+                  onChange={(e) => setStock(e.target.value)}
+                  aria-invalid={Boolean(errors.stock)}
+                  className="field flex-1 text-center font-bold"
+                />
+                <button
+                  type="button"
+                  onClick={() => setStock(String((stockNumber ?? 0) + 1))}
+                  aria-label={`Increase ${product.name} stock`}
+                  className="press flex size-12 shrink-0 items-center justify-center rounded-full bg-navy/10 text-navy"
+                >
+                  <Icon name="plus" className="size-5" strokeWidth={2.4} />
+                </button>
               </div>
+              {errors.stock && <p className="mt-1.5 text-[13px] font-medium text-danger">{errors.stock}</p>}
+            </div>
+
+            <div className="rows rounded-2xl bg-navy/[0.05] px-4">
+              <Switch label="Pre-Order" checked={preorder} onChange={setPreorder} />
+              <Switch
+                label="Onsite Assembly Recommended"
+                checked={assemblyRecommended}
+                onChange={setAssemblyRecommended}
+              />
             </div>
 
             <div>
-              <span className="text-xs font-semibold text-navy">Images</span>
-              {errors.images && <p className="mt-1 text-xs text-red-600">{errors.images}</p>}
+              <span className="text-[15px] font-semibold">Images</span>
+              {errors.images && <p className="mt-1.5 text-[13px] font-medium text-danger">{errors.images}</p>}
               <div className="mt-1 flex flex-wrap gap-2">
                 {images.map((url, i) => (
-                  <div key={`${url}-${i}`} className="relative h-16 w-16 overflow-hidden rounded-lg border-2 border-beige-deep">
-                    <Image src={url} alt={`Image ${i + 1}`} fill className="object-cover" sizes="64px" />
+                  <div key={`${url}-${i}`} className="relative size-20 overflow-hidden rounded-2xl bg-navy/[0.06]">
+                    <Image src={url} alt={`Image ${i + 1}`} fill className="object-cover" sizes="80px" />
                     <button
                       type="button"
                       onClick={() => removeImage(i)}
                       aria-label={`Remove image ${i + 1}`}
-                      className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white hover:bg-red-700"
+                      className="absolute right-0 top-0 flex size-9 items-start justify-end p-1"
                     >
-                      x
+                      <span className="flex size-6 items-center justify-center rounded-full bg-danger text-white">
+                        <Icon name="close" className="size-3.5" strokeWidth={3} />
+                      </span>
                     </button>
                   </div>
                 ))}
-                <label className="flex h-16 w-16 cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-beige-deep text-xl text-navy/30 transition-colors hover:border-navy/40 hover:text-navy/50">
-                  +
+                <label className="press relative flex size-20 cursor-pointer items-center justify-center rounded-2xl bg-navy/10 text-navy focus-within:outline-3 focus-within:outline-navy-light">
+                  <Icon name="plus" className="size-7" />
+                  <span className="sr-only">Add photos</span>
                   <input
                     ref={fileRef}
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
                     multiple
-                    className="hidden"
+                    className="sr-only"
                     onChange={(e) => handleUpload(e.target.files)}
                   />
                 </label>
               </div>
-              {uploading && <p className="mt-1 text-xs text-navy/50">Uploading...</p>}
+              {uploading && <p className="mt-1.5 text-[13px] text-muted">Uploading...</p>}
             </div>
 
             {notice && (
               <p
                 role={noticeError ? "alert" : "status"}
-                className={`text-xs font-semibold ${
-                  noticeError ? "text-red-700" : "text-emerald-800"
+                className={`text-[13px] font-semibold ${
+                  noticeError ? "text-danger" : "text-emerald-800"
                 }`}
               >
                 {notice}
               </p>
             )}
 
-            <div className="flex flex-wrap gap-2 pt-1">
+            <div className="grid grid-cols-2 gap-2 pt-1">
               <button
                 type="submit"
                 disabled={saving || uploading}
-                className="min-w-[8rem] flex-1 rounded-xl bg-navy px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-navy-light disabled:cursor-wait disabled:opacity-60"
+                className="btn btn-sm btn-primary col-span-2"
               >
                 {saving ? "Saving..." : "Save changes"}
               </button>
@@ -551,29 +524,29 @@ export default function AdminProductCard({
                 type="button"
                 onClick={cancelEdit}
                 disabled={saving || uploading}
-                className="min-w-[7rem] flex-1 rounded-xl border-2 border-beige-deep px-4 py-3 text-sm font-semibold text-navy transition-colors hover:bg-beige disabled:opacity-60"
+                className="btn btn-sm btn-tinted"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
-                className="min-w-[7rem] flex-1 rounded-xl border border-red-300 px-4 py-3 text-sm font-semibold text-red-700 transition-colors hover:bg-red-50"
+                className="btn btn-sm btn-danger-tinted"
               >
                 Delete
               </button>
             </div>
           </form>
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold text-navy/60">Quick stock:</span>
+              <span className="mr-auto text-[15px] font-medium text-muted">Quick stock</span>
               <button
                 type="button"
                 onClick={() => quickSetStock(product.stock - 1)}
                 disabled={quickSaving}
                 aria-label={`Decrease ${product.name} stock by 1`}
-                className="min-w-[3rem] rounded-lg border-2 border-beige-deep bg-beige px-3 py-2 text-sm font-bold text-navy transition-colors hover:border-navy hover:bg-navy hover:text-white disabled:opacity-50"
+                className="press h-11 min-w-12 rounded-full bg-navy/10 px-3.5 text-[15px] font-semibold text-navy disabled:opacity-50"
               >
                 −1
               </button>
@@ -582,7 +555,7 @@ export default function AdminProductCard({
                 onClick={() => quickSetStock(product.stock + 1)}
                 disabled={quickSaving}
                 aria-label={`Increase ${product.name} stock by 1`}
-                className="min-w-[3rem] rounded-lg border-2 border-beige-deep bg-beige px-3 py-2 text-sm font-bold text-navy transition-colors hover:border-navy hover:bg-navy hover:text-white disabled:opacity-50"
+                className="press h-11 min-w-12 rounded-full bg-navy/10 px-3.5 text-[15px] font-semibold text-navy disabled:opacity-50"
               >
                 +1
               </button>
@@ -591,24 +564,23 @@ export default function AdminProductCard({
                 onClick={() => quickSetStock(0)}
                 disabled={quickSaving}
                 aria-label={`Set ${product.name} stock to 0`}
-                className="rounded-lg border-2 border-beige-deep bg-beige px-3 py-2 text-sm font-bold text-navy transition-colors hover:border-navy hover:bg-navy hover:text-white disabled:opacity-50"
+                className="press h-11 min-w-12 rounded-full bg-navy/10 px-3.5 text-[15px] font-semibold text-navy disabled:opacity-50"
               >
                 Set 0
               </button>
-              {quickSaving && <span className="text-xs text-navy/50">Saving…</span>}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
+                          </div>
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={onEdit}
-                className="min-w-[7rem] flex-1 rounded-xl border border-navy/20 px-4 py-3 text-sm font-semibold text-navy transition-colors hover:bg-navy hover:text-white"
+                className="btn btn-sm btn-tinted"
               >
                 Edit
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
-                className="min-w-[7rem] flex-1 rounded-xl border border-red-300 px-4 py-3 text-sm font-semibold text-red-700 transition-colors hover:bg-red-50"
+                className="btn btn-sm btn-danger-tinted"
               >
                 Delete
               </button>
@@ -616,8 +588,8 @@ export default function AdminProductCard({
             {notice && (
               <p
                 role={noticeError ? "alert" : "status"}
-                className={`text-xs font-semibold ${
-                  noticeError ? "text-red-700" : "text-emerald-800"
+                className={`text-[13px] font-semibold ${
+                  noticeError ? "text-danger" : "text-emerald-800"
                 }`}
               >
                 {notice}
@@ -628,92 +600,36 @@ export default function AdminProductCard({
       </CatalogCardShell>
 
       {confirmDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy/50 p-4 backdrop-blur-sm">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={`delete-title-${product.id}`}
-            tabIndex={-1}
-            onKeyDown={(event) => {
-              if (event.key === "Escape" && !deleting) setConfirmDelete(false);
-            }}
-            className="w-full max-w-md rounded-3xl border-2 border-beige-deep bg-beige-soft p-6 shadow-2xl outline-none"
-          >
-            <h2 id={`delete-title-${product.id}`} className="text-xl font-bold text-navy">
-              Delete Product
-            </h2>
-            <p className="mt-3 text-sm text-navy/70">
-              Permanently delete <strong>{product.name}</strong>? This cannot be undone and the
-              product cannot be restored.
-            </p>
-            <div className="mt-6 flex gap-3">
-              <button
-                type="button"
-                onClick={handleDelete}
-                disabled={deleting}
-                className="flex-1 rounded-xl bg-red-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-red-700 disabled:cursor-wait disabled:opacity-60"
-              >
-                {deleting ? "Deleting..." : "Yes, delete"}
-              </button>
-              <button
-                type="button"
-                autoFocus
-                onClick={() => setConfirmDelete(false)}
-                disabled={deleting}
-                className="flex-1 rounded-xl border-2 border-beige-deep px-4 py-3 text-sm font-semibold text-navy transition-colors hover:bg-beige disabled:opacity-60"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmAlert
+          title="Delete Product"
+          confirmLabel={deleting ? "Deleting..." : "Delete"}
+          busy={deleting}
+          onConfirm={handleDelete}
+          onClose={() => setConfirmDelete(false)}
+        >
+          Permanently delete <strong>{product.name}</strong>? This cannot be undone and the product
+          cannot be restored.
+        </ConfirmAlert>
       )}
 
       {confirmDiscard && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy/50 p-4 backdrop-blur-sm">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={`discard-title-${product.id}`}
-            tabIndex={-1}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") setConfirmDiscard(false);
-            }}
-            className="w-full max-w-md rounded-3xl border-2 border-beige-deep bg-beige-soft p-6 shadow-2xl outline-none"
-          >
-            <h2 id={`discard-title-${product.id}`} className="text-xl font-bold text-navy">
-              Discard changes?
-            </h2>
-            <p className="mt-3 text-sm text-navy/70">
-              Your unsaved changes to <strong>{product.name}</strong> will be lost.
-            </p>
-            <div className="mt-6 flex gap-3">
-              <button
-                type="button"
-                onClick={discardAndClose}
-                className="flex-1 rounded-xl bg-red-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-red-700"
-              >
-                Discard
-              </button>
-              <button
-                type="button"
-                autoFocus
-                onClick={() => setConfirmDiscard(false)}
-                className="flex-1 rounded-xl border-2 border-beige-deep px-4 py-3 text-sm font-semibold text-navy transition-colors hover:bg-beige"
-              >
-                Keep editing
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmAlert
+          title="Discard changes?"
+          confirmLabel="Discard"
+          cancelLabel="Keep editing"
+          onConfirm={discardAndClose}
+          onClose={() => setConfirmDiscard(false)}
+        >
+          Your unsaved changes to <strong>{product.name}</strong> will be lost.
+        </ConfirmAlert>
       )}
 
       <PhotoLightbox
-        images={images}
-        open={lightboxIndex !== null}
-        startIndex={lightboxIndex ?? 0}
+        images={editing ? images : product.images}
+        openIndex={lightboxIndex}
         onClose={() => setLightboxIndex(null)}
         label={`${product.name} photo viewer`}
+        group={product.id}
         altPrefix={product.name}
       />
     </>

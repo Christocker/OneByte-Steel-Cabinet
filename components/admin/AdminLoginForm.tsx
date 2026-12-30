@@ -41,35 +41,35 @@ export default function AdminLoginForm() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-beige px-6 py-12 text-navy sm:px-8">
-      <div className="w-full max-w-md">
+    <main className="flex min-h-svh items-center justify-center px-5 py-12">
+      <div className="stagger w-full max-w-[400px]">
         <div className="mb-8 text-center">
           <Image
             src="/images/logo/onebyte-logo.jpg"
             alt="OneByte Steel Cabinets logo"
             width={80}
             height={80}
-            priority
-            className="mx-auto h-20 w-20 rounded-2xl shadow-xl shadow-navy/20"
+            preload
+            className="mx-auto size-20 rounded-[22px]"
           />
-          <p className="mt-6 text-sm font-semibold uppercase tracking-[0.3em] text-navy/60">
+          <p className="mt-5 text-[15px] font-semibold text-navy-light">
             OneByte Steel Cabinets
           </p>
-          <h1 className="mt-3 text-4xl font-bold tracking-tight text-navy sm:text-5xl">
+          <h1 className="mt-1 text-[34px] font-bold tracking-tight">
             Admin sign in
           </h1>
-          <p className="mt-3 text-sm leading-relaxed text-navy/65">
+          <p className="mt-2 text-[16px] leading-relaxed text-muted">
             Sign in to keep cabinet availability current for customers.
           </p>
         </div>
 
         <form
           onSubmit={submit}
-          className="rounded-3xl border-2 border-beige-deep bg-beige-soft p-6 shadow-2xl shadow-navy/15 sm:p-8"
+          className="glass p-5 sm:p-6"
         >
           <div className="space-y-5">
             <div>
-              <label htmlFor="admin-username" className="text-sm font-semibold text-navy">
+              <label htmlFor="admin-username" className="text-[15px] font-semibold">
                 Username
               </label>
               <input
@@ -81,12 +81,12 @@ export default function AdminLoginForm() {
                 autoComplete="username"
                 required
                 maxLength={100}
-                className="mt-2 h-12 w-full rounded-xl border-2 border-beige-deep bg-beige px-4 text-navy outline-none transition-colors placeholder:text-navy/35 focus:border-navy"
+                className="field mt-1.5"
               />
             </div>
 
             <div>
-              <label htmlFor="admin-password" className="text-sm font-semibold text-navy">
+              <label htmlFor="admin-password" className="text-[15px] font-semibold">
                 Password
               </label>
               <input
@@ -98,13 +98,13 @@ export default function AdminLoginForm() {
                 autoComplete="current-password"
                 required
                 maxLength={512}
-                className="mt-2 h-12 w-full rounded-xl border-2 border-beige-deep bg-beige px-4 text-navy outline-none transition-colors placeholder:text-navy/35 focus:border-navy"
+                className="field mt-1.5"
               />
             </div>
           </div>
 
           {error && (
-            <p role="alert" className="mt-5 rounded-xl bg-red-100 px-4 py-3 text-sm font-medium text-red-800">
+            <p role="alert" className="mt-5 rounded-2xl bg-danger/10 px-4 py-3 text-[15px] font-medium text-danger">
               {error}
             </p>
           )}
@@ -112,7 +112,7 @@ export default function AdminLoginForm() {
           <button
             type="submit"
             disabled={submitting}
-            className="mt-6 flex h-12 w-full items-center justify-center rounded-xl bg-navy px-5 font-semibold text-white transition-all duration-300 hover:bg-navy-light hover:shadow-lg hover:shadow-navy/25 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+            className="btn btn-primary mt-6 w-full"
           >
             {submitting ? "Signing in..." : "Sign in"}
           </button>
@@ -120,7 +120,7 @@ export default function AdminLoginForm() {
 
         <Link
           href="/"
-          className="mt-6 block text-center text-sm font-semibold text-navy/65 transition-colors hover:text-navy"
+          className="mt-4 flex min-h-11 items-center justify-center text-[15px] font-semibold text-navy"
         >
           Return to public website
         </Link>

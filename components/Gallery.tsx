@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import { DEFAULT_GALLERY, getGallery, type GalleryPhoto } from "@/lib/gallery";
 import GalleryGrid from "./GalleryGrid";
+import SectionHeading from "./SectionHeading";
 
-export default async function Gallery() {
+async function GalleryPhotos() {
   let photos: GalleryPhoto[];
 
   try {
@@ -14,4 +16,18 @@ export default async function Gallery() {
   }
 
   return <GalleryGrid photos={photos} />;
+}
+
+export default function Gallery() {
+  return (
+    <section id="gallery" className="container-page py-12 sm:py-20">
+      <SectionHeading eyebrow="Gallery" title="In Use">
+        <p>Photos of our cabinets at customers&apos; homes and offices.</p>
+      </SectionHeading>
+
+      <Suspense fallback={<div className="skeleton mt-8 h-[1765px] lg:h-[1456px] rounded-[26px]" />}>
+        <GalleryPhotos />
+      </Suspense>
+    </section>
+  );
 }

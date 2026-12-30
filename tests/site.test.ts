@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   buildInquiryMessage,
   getSiteHost,
+  getSiteUrl,
   SITE_CONTACT,
   whatsappInquiryUrl,
 } from "../lib/site.ts";
@@ -36,5 +37,16 @@ describe("getSiteHost", () => {
     const host = getSiteHost();
     assert.ok(!host.startsWith("http"));
     assert.ok(host.length > 0);
+  });
+});
+
+describe("getSiteUrl", () => {
+  it("uses SITE_URL when the site is hosted elsewhere", () => {
+    process.env.SITE_URL = "https://onebyte.example.ts.net/";
+    try {
+      assert.equal(getSiteUrl(), "https://onebyte.example.ts.net");
+    } finally {
+      delete process.env.SITE_URL;
+    }
   });
 });

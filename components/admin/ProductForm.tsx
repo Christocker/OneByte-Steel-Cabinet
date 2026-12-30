@@ -2,9 +2,13 @@
 
 import Image from "next/image";
 import { FormEvent, useRef, useState } from "react";
+import { MAX_IMAGES } from "@/lib/image-urls";
+import { shrinkPhoto } from "@/lib/shrink-photo";
 import { buildDimensions, type DimensionUnit } from "@/lib/dimensions";
 import { formatPriceDisplay } from "@/lib/format";
 import { toTitleCase, capitalizeWordStarts } from "@/lib/product-name";
+import { Icon } from "@/components/ui/Icon";
+import { Switch } from "@/components/ui/Switch";
 import PriceInput from "./PriceInput";
 
 type ProductFormProps = {
@@ -67,7 +71,11 @@ export default function ProductForm({ onSubmit, onCancel }: ProductFormProps) {
     const newUrls: string[] = [];
     const skipped: string[] = [];
     for (let i = 0; i < files.length; i++) {
-      const file = files[i];
+      const file = await shrinkPhoto(files[i]);
+      if (images.length + newUrls.length >= MAX_IMAGES) {
+        skipped.push(`${file.name} (limit ${MAX_IMAGES} images)`);
+        continue;
+      }
       if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
         skipped.push(`${file.name} (unsupported type)`);
         continue;
@@ -132,7 +140,7 @@ export default function ProductForm({ onSubmit, onCancel }: ProductFormProps) {
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       <div>
-        <label htmlFor="pf-name" className="text-sm font-semibold text-navy">Product Name</label>
+        <label htmlFor="pf-name" className="text-[15px] font-semibold">Product Name</label>
         <input
           id="pf-name"
           value={name}
@@ -140,78 +148,82 @@ export default function ProductForm({ onSubmit, onCancel }: ProductFormProps) {
           onBlur={() => setName(toTitleCase(name.trim()))}
           required
           maxLength={200}
-          className="mt-2 h-12 w-full rounded-xl border-2 border-beige-deep bg-beige px-4 text-navy outline-none transition-colors focus:border-navy"
+          className="field mt-1.5"
         />
-        {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name}</p>}
+        {errors.name && <p className="mt-1.5 text-[13px] font-medium text-danger">{errors.name}</p>}
       </div>
 
       <div>
-        <label htmlFor="pf-brand" className="text-sm font-semibold text-navy">Brand</label>
+        <label htmlFor="pf-brand" className="text-[15px] font-semibold">Brand</label>
         <input
           id="pf-brand"
           value={brand}
           onChange={(e) => setBrand(e.target.value)}
           required
           maxLength={100}
-          className="mt-2 h-12 w-full rounded-xl border-2 border-beige-deep bg-beige px-4 text-navy outline-none transition-colors focus:border-navy"
+          className="field mt-1.5"
         />
-        {errors.brand && <p className="mt-1 text-xs text-red-600">{errors.brand}</p>}
+        {errors.brand && <p className="mt-1.5 text-[13px] font-medium text-danger">{errors.brand}</p>}
       </div>
 
       <div>
-        <label htmlFor="pf-price" className="text-sm font-semibold text-navy">Price</label>
+        <label htmlFor="pf-price" className="text-[15px] font-semibold">Price</label>
         <PriceInput
           id="pf-price"
           value={price}
           onChange={setPrice}
           invalid={!!errors.price}
         />
-        <p className="mt-1 text-xs text-navy/40">Stored as: {price || "—"}. Displayed as: {formatPriceDisplay(price || "0")}</p>
-        {errors.price && <p className="mt-1 text-xs text-red-600">{errors.price}</p>}
+        <p className="mt-1.5 text-[13px] text-muted">Stored as: {price || "—"}. Displayed as: {formatPriceDisplay(price || "0")}</p>
+        {errors.price && <p className="mt-1.5 text-[13px] font-medium text-danger">{errors.price}</p>}
       </div>
 
       <div>
-        <label className="text-sm font-semibold text-navy">Dimensions</label>
+        <span className="text-[15px] font-semibold">Dimensions</span>
         <div className="mt-2 grid grid-cols-4 gap-2">
           <div>
-            <span className="text-[11px] font-medium text-navy/40">Height</span>
+            <span className="text-[13px] text-muted">Height</span>
             <input
               type="number"
               value={dimH}
+              aria-label="Height"
               onChange={(e) => setDimH(e.target.value)}
               placeholder="0"
               min="0"
-              className="mt-1 h-11 w-full rounded-xl border-2 border-beige-deep bg-beige px-3 text-center text-sm font-semibold text-navy outline-none transition-colors focus:border-navy"
+              className="field mt-1.5 !px-1 text-center"
             />
           </div>
           <div>
-            <span className="text-[11px] font-medium text-navy/40">Width</span>
+            <span className="text-[13px] text-muted">Width</span>
             <input
               type="number"
               value={dimW}
+              aria-label="Width"
               onChange={(e) => setDimW(e.target.value)}
               placeholder="0"
               min="0"
-              className="mt-1 h-11 w-full rounded-xl border-2 border-beige-deep bg-beige px-3 text-center text-sm font-semibold text-navy outline-none transition-colors focus:border-navy"
+              className="field mt-1.5 !px-1 text-center"
             />
           </div>
           <div>
-            <span className="text-[11px] font-medium text-navy/40">Length</span>
+            <span className="text-[13px] text-muted">Length</span>
             <input
               type="number"
               value={dimD}
+              aria-label="Length"
               onChange={(e) => setDimD(e.target.value)}
               placeholder="0"
               min="0"
-              className="mt-1 h-11 w-full rounded-xl border-2 border-beige-deep bg-beige px-3 text-center text-sm font-semibold text-navy outline-none transition-colors focus:border-navy"
+              className="field mt-1.5 !px-1 text-center"
             />
           </div>
           <div>
-            <span className="text-[11px] font-medium text-navy/40">Unit</span>
+            <span className="text-[13px] text-muted">Unit</span>
             <select
               value={dimUnit}
+              aria-label="Unit"
               onChange={(e) => setDimUnit(e.target.value as DimensionUnit)}
-              className="mt-1 h-11 w-full rounded-xl border-2 border-beige-deep bg-beige px-2 text-center text-sm font-semibold text-navy outline-none transition-colors focus:border-navy"
+              className="field mt-1.5 !px-1 text-center"
             >
               <option value="cm">cm</option>
               <option value="in">in</option>
@@ -219,21 +231,21 @@ export default function ProductForm({ onSubmit, onCancel }: ProductFormProps) {
           </div>
         </div>
         {dimH && dimW && dimD && (
-          <p className="mt-1.5 text-xs text-navy/40">Preview: {buildDimensions(dimH, dimW, dimD, dimUnit)}</p>
+          <p className="mt-1.5 text-[13px] text-muted">Preview: {buildDimensions(dimH, dimW, dimD, dimUnit)}</p>
         )}
-        {errors.dimensions && <p className="mt-1 text-xs text-red-600">{errors.dimensions}</p>}
+        {errors.dimensions && <p className="mt-1.5 text-[13px] font-medium text-danger">{errors.dimensions}</p>}
       </div>
 
       <div>
-        <label htmlFor="pf-stock" className="text-sm font-semibold text-navy">Stock</label>
+        <label htmlFor="pf-stock" className="text-[15px] font-semibold">Stock</label>
         <div className="mt-2 flex items-center gap-3">
           <button
             type="button"
             onClick={() => setStock((s: number) => Math.max(0, s - 1))}
             aria-label="Decrease stock"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-beige-deep bg-beige text-lg font-bold text-navy transition-colors hover:bg-navy hover:text-white"
+            className="press flex size-12 shrink-0 items-center justify-center rounded-full bg-navy/10 text-navy"
           >
-            -
+            <Icon name="minus" className="size-5" strokeWidth={2.4} />
           </button>
           <input
             id="pf-stock"
@@ -241,115 +253,81 @@ export default function ProductForm({ onSubmit, onCancel }: ProductFormProps) {
             value={stock}
             onChange={(e) => setStock(Math.max(0, parseInt(e.target.value) || 0))}
             min={0}
-            className="h-10 w-20 rounded-xl border-2 border-beige-deep bg-beige px-3 text-center text-navy outline-none focus:border-navy"
+            className="field !w-24 text-center font-semibold"
           />
           <button
             type="button"
             onClick={() => setStock((s: number) => s + 1)}
             aria-label="Increase stock"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-beige-deep bg-beige text-lg font-bold text-navy transition-colors hover:bg-navy hover:text-white"
+            className="press flex size-12 shrink-0 items-center justify-center rounded-full bg-navy/10 text-navy"
           >
-            +
+            <Icon name="plus" className="size-5" strokeWidth={2.4} />
           </button>
         </div>
-        {errors.stock && <p className="mt-1 text-xs text-red-600">{errors.stock}</p>}
+        {errors.stock && <p className="mt-1.5 text-[13px] font-medium text-danger">{errors.stock}</p>}
+      </div>
+
+      <div className="glass rows px-4">
+        <Switch label="Pre-Order" checked={preorder} onChange={setPreorder} />
+        <Switch
+          label="Onsite Assembly Recommended"
+          checked={assemblyRecommended}
+          onChange={setAssemblyRecommended}
+        />
       </div>
 
       <div>
-        <label className="text-sm font-semibold text-navy">Pre-Order</label>
-        <div className="mt-2 flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setPreorder(!preorder)}
-            aria-label="Pre-order"
-            aria-pressed={preorder}
-            className={`relative inline-flex h-7 w-14 flex-shrink-0 items-center rounded-full transition-colors duration-300 ${
-              preorder ? "bg-amber-500" : "bg-navy/20"
-            }`}
-          >
-            <span
-              className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform duration-300 ${
-                preorder ? "translate-x-7" : "translate-x-1"
-              }`}
-            />
-          </button>
-          <span className="text-sm font-medium text-navy">{preorder ? "ON" : "OFF"}</span>
-        </div>
-      </div>
-
-      <div>
-        <label className="text-sm font-semibold text-navy">Onsite Assembly Recommended</label>
-        <div className="mt-2 flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setAssemblyRecommended(!assemblyRecommended)}
-            aria-label="Onsite assembly recommended"
-            aria-pressed={assemblyRecommended}
-            className={`relative inline-flex h-7 w-14 flex-shrink-0 items-center rounded-full transition-colors duration-300 ${
-              assemblyRecommended ? "bg-amber-500" : "bg-navy/20"
-            }`}
-          >
-            <span
-              className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform duration-300 ${
-                assemblyRecommended ? "translate-x-7" : "translate-x-1"
-              }`}
-            />
-          </button>
-          <span className="text-sm font-medium text-navy">
-            {assemblyRecommended ? "ON" : "OFF"}
-          </span>
-        </div>
-      </div>
-
-      <div>
-        <label className="text-sm font-semibold text-navy">Product Images</label>
-        {errors.images && <p className="mt-1 text-xs text-red-600">{errors.images}</p>}
+        <span className="text-[15px] font-semibold">Product Images</span>
+        {errors.images && <p className="mt-1.5 text-[13px] font-medium text-danger">{errors.images}</p>}
         <div className="mt-2 flex flex-wrap gap-3">
           {images.map((url, i) => (
-            <div key={url} className="relative h-20 w-20 overflow-hidden rounded-xl border-2 border-beige-deep">
+            <div key={url} className="relative size-20 overflow-hidden rounded-2xl bg-navy/[0.06]">
               <Image src={url} alt={`Image ${i + 1}`} fill className="object-cover" sizes="80px" />
               <button
                 type="button"
                 onClick={() => removeImage(i)}
                 aria-label={`Remove image ${i + 1}`}
-                className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white hover:bg-red-700"
+                className="absolute right-0 top-0 flex size-9 items-start justify-end p-1"
               >
-                x
+                <span className="flex size-6 items-center justify-center rounded-full bg-danger text-white">
+                  <Icon name="close" className="size-3.5" strokeWidth={3} />
+                </span>
               </button>
             </div>
           ))}
-          <label className="flex h-20 w-20 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-beige-deep text-2xl text-navy/30 transition-colors hover:border-navy/40 hover:text-navy/50">
-            +
+          <label className="press relative flex size-20 cursor-pointer items-center justify-center rounded-2xl bg-navy/10 text-navy focus-within:outline-3 focus-within:outline-navy-light">
+            <Icon name="plus" className="size-7" />
+            <span className="sr-only">Add photos</span>
             <input
               ref={fileRef}
               type="file"
               accept="image/jpeg,image/png,image/webp"
               multiple
-              className="hidden"
+              className="sr-only"
               onChange={(e) => handleUpload(e.target.files)}
             />
           </label>
         </div>
-        {uploading && <p className="mt-1 text-xs text-navy/50">Uploading...</p>}
-        {uploadError && <p className="mt-1 text-xs text-red-600">{uploadError}</p>}
+        {uploading && <p className="mt-1.5 text-[13px] text-muted">Uploading...</p>}
+        {uploadError && <p className="mt-1.5 text-[13px] font-medium text-danger">{uploadError}</p>}
       </div>
 
       {submitError && (
-        <p className="rounded-xl bg-red-100 px-4 py-3 text-sm font-medium text-red-800">{submitError}</p>
+        <p className="rounded-2xl bg-danger/10 px-4 py-3 text-[15px] font-medium text-danger">{submitError}</p>
       )}
 
-      <div className="flex gap-3 pt-2">
+      <div className="grid gap-3 pt-2 sm:grid-cols-2">
         <button
           type="submit"
           disabled={submitting || uploading}
-          className="flex h-12 items-center justify-center rounded-xl bg-navy px-8 font-semibold text-white transition-colors hover:bg-navy-light disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn btn-primary"
         >
           {submitting ? "Saving..." : "Add Product"}
         </button>
         <button
           type="button"
           onClick={onCancel}
-          className="flex h-12 items-center justify-center rounded-xl border-2 border-beige-deep px-6 font-semibold text-navy transition-colors hover:bg-beige"
+          className="btn btn-tinted"
         >
           Cancel
         </button>

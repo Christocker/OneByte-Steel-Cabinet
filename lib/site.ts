@@ -1,4 +1,7 @@
 export function getSiteUrl(): string {
+  // Set SITE_URL when hosting somewhere other than Vercel.
+  const configured = process.env.SITE_URL?.trim();
+  if (configured) return configured.replace(/\/+$/, "");
   if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
     return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
   }
@@ -13,9 +16,8 @@ export const SITE_CONTACT = {
   phone: "+639183811094",
   phoneDisplay: "+63 918 381 1094",
   whatsappNumber: "639183811094",
-  facebookPageId: "61572768444647",
-  facebookUrl: "https://www.facebook.com/profile.php?id=61572768444647",
-  messengerUrl: "https://m.me/61572768444647",
+  facebookPageId: "61597287062374",
+  facebookUrl: "https://www.facebook.com/profile.php?id=61597287062374",
   viberUrl: "viber://chat?number=%2B639183811094",
   city: "Dasmariñas, Cavite",
   hoursSummary: "Weekdays 5:30 PM onwards · Weekends all day",

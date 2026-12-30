@@ -1,165 +1,163 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
-import type { TargetAndTransition, Transition, Variants } from "motion/react";
+import { useDeferredValue, useMemo, useRef, useState } from "react";
 import type { InventoryProduct } from "@/lib/products";
+import { getAvailability, type Availability } from "@/lib/availability";
+import { filterProducts } from "@/lib/product-filter";
 import ProductCard from "./ProductCard";
-import Reveal from "./Reveal";
+import { Icon } from "./ui/Icon";
 
-const STAGGER_IN_SECONDS = 0.05;
-const STAGGER_OUT_SECONDS = 0.03;
-const CARD_Y_OFFSET = 24;
-const CARD_BLUR_PX = 4;
-const SPRING = { type: "spring", stiffness: 260, damping: 30, mass: 0.9 } as const;
-const DRAWER_EASE: [number, number, number, number] = [0.4, 0, 0.2, 1];
+const VISIBLE_COUNT = 6;
+
+type Filter = "all" | Availability;
+const FILTERS: { key: Filter; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "in-stock", label: "In Stock" },
+  { key: "preorder", label: "Pre-Order" },
+];
 
 export default function ExpandableGallery({ products }: { products: InventoryProduct[] }) {
   const [open, setOpen] = useState(false);
-  const [hasOpened, setHasOpened] = useState(false);
-  const [columns, setColumns] = useState(3);
-  const gridRef = useRef<HTMLDivElement>(null);
-  const drawerRef = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
+  const [filter, setFilter] = useState<Filter>("all");
+  const [query, setQuery] = useState("");
+  const topRef = useRef<HTMLDivElement>(null);
+  // Typing stays instant while the cards catch up.
+  const search = useDeferredValue(query);
 
-  useLayoutEffect(() => {
-    const el = gridRef.current;
-    if (!el) return;
-    const update = () => {
-      const count = getComputedStyle(el).gridTemplateColumns.split(" ").length;
-      if (count > 0) setColumns(count);
+  const counts = useMemo(() => {
+    const result: Record<Filter, number> = {
+      all: products.length,
+      "in-stock": 0,
+      preorder: 0,
+      "out-of-stock": 0,
     };
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+    for (const product of products) {
+      result[getAvailability(product.preorder ?? false, product.stock)]++;
+    }
+    return result;
+  }, [products]);
+  const filters = FILTERS.filter(({ key }) => key === "all" || counts[key] > 0);
 
-  // Always show at least three cabinets, even when the grid is a single column
-  // on mobile, so the catalog is never reduced to one visible product.
-  const visibleCount = Math.max(3, columns);
-  const firstRow = products.slice(0, visibleCount);
-  const hidden = products.slice(visibleCount);
-  const hasMore = hidden.length > 0;
-  const count = hidden.length;
+  const matches = useMemo(
+    () => filterProducts(products, filter, search),
+    [products, filter, search]
+  );
+  const filtering = filter !== "all" || search.trim() !== "";
+  const collapsed = !open && !filtering && matches.length > VISIBLE_COUNT;
+  const visible = collapsed ? matches.slice(0, VISIBLE_COUNT) : matches;
 
-  const cardVariants: Variants = {
-    visible: (i: number): TargetAndTransition => ({
-      opacity: 1,
-      y: 0,
-      filter: "blur(0px)",
-      transition: reduce
-        ? { duration: 0 }
-        : { ...SPRING, delay: i * STAGGER_IN_SECONDS },
-    }),
-    hidden: (i: number): TargetAndTransition => ({
-      opacity: 0,
-      y: CARD_Y_OFFSET,
-      filter: reduce ? "blur(0px)" : `blur(${CARD_BLUR_PX}px)`,
-      transition: reduce
-        ? { duration: 0 }
-        : { ...SPRING, delay: Math.max(0, count - 1 - i) * STAGGER_OUT_SECONDS },
-    }),
-  };
-
-  const drawerTransition: Transition = reduce ? { duration: 0 } : SPRING;
-
-  const toggle = () => {
-    if (!open) setHasOpened(true);
-    setOpen((prev) => !prev);
-  };
-
-  if (!hasMore) {
-    return (
-      <div className="mt-16 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-        {products.map((p, i) => (
-          <Reveal key={p.id} delay={i * 80}>
-            <ProductCard product={p} />
-          </Reveal>
-        ))}
-      </div>
-    );
+  function toggle() {
+    if (open) {
+      // Return to the top of the list first, so removing the extra cards
+      // doesn't leave the visitor further down the page.
+      topRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
+    }
+    setOpen(!open);
   }
 
+  if (products.length === 0) return null;
+
   return (
-    <>
-      <div ref={gridRef} className="mt-16 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-        {firstRow.map((p, i) => (
-          <Reveal key={p.id} delay={i * 80}>
-            <ProductCard product={p} />
-          </Reveal>
-        ))}
-      </div>
-
-      <motion.div
-        id="products-hidden-grid"
-        ref={drawerRef}
-        className="relative overflow-hidden"
-        initial={false}
-        animate={{ height: open ? "auto" : 0 }}
-        transition={drawerTransition}
-        inert={!open}
-        aria-hidden={!open}
-      >
-        <div className="grid gap-8 pt-8 pb-14 md:grid-cols-2 lg:grid-cols-3">
-          {hasOpened &&
-            hidden.map((p, i) => (
-              <motion.div
-                key={p.id}
-                variants={cardVariants}
-                custom={i}
-                initial="hidden"
-                animate={open ? "visible" : "hidden"}
-              >
-                <ProductCard product={p} />
-              </motion.div>
-            ))}
-        </div>
-      </motion.div>
-
-      <div className="mt-10 text-center">
-        <motion.button
-          type="button"
-          onClick={toggle}
-          aria-expanded={open}
-          aria-controls="products-hidden-grid"
-          whileHover={{ y: -2 }}
-          whileTap={{ scale: 0.96 }}
-          className="inline-flex items-center gap-2.5 rounded-2xl bg-navy px-8 py-4 font-semibold text-white transition-colors duration-300 hover:bg-navy-light hover:shadow-xl hover:shadow-navy/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+    <div ref={topRef} className="mt-8 scroll-mt-11">
+      <div className="reveal flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div
+          role="group"
+          aria-label="Filter cabinets"
+          className="grid auto-cols-fr grid-flow-col rounded-full bg-navy/[0.09] p-1 md:min-w-[420px]"
         >
-          <span className="relative inline-grid overflow-hidden leading-6">
-            <motion.span
-              className="col-start-1 row-start-1 whitespace-nowrap text-center"
-              initial={false}
-              animate={open ? { opacity: 0, y: -10 } : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, ease: "easeOut" }}
+          {filters.map(({ key, label }) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setFilter(key)}
+              aria-pressed={filter === key}
+              className="press flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-1.5 text-[15px] font-semibold max-[359px]:gap-1 max-[359px]:text-[13px] text-muted aria-pressed:bg-white aria-pressed:text-foreground aria-pressed:shadow-[0_1px_4px_rgb(13_32_62/0.18)]"
             >
-              View All Cabinets ({count} more)
-            </motion.span>
-            <motion.span
-              className="col-start-1 row-start-1 whitespace-nowrap text-center"
-              initial={false}
-              animate={open ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
-              transition={{ duration: 0.3, ease: "easeOut" }}
-            >
-              Show Less
-            </motion.span>
-          </span>
-          <motion.svg
-            animate={{ rotate: open ? 180 : 0 }}
-            transition={{ duration: 0.4, ease: DRAWER_EASE }}
-            className="h-5 w-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M6 9l6 6 6-6" />
-          </motion.svg>
-        </motion.button>
+              {label}
+              <span className="text-[13px] tabular-nums opacity-70">{counts[key]}</span>
+            </button>
+          ))}
+        </div>
+        <label className="relative block md:w-[300px]">
+          <span className="sr-only">Search cabinets</span>
+          <Icon
+            name="search"
+            className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted"
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search cabinets"
+            enterKeyHint="search"
+            autoComplete="off"
+            className="field !min-h-[52px] !rounded-full !pl-11"
+          />
+        </label>
       </div>
-    </>
+
+      <p role="status" className={filtering ? "mt-4 px-1 text-[15px] text-muted" : "sr-only"}>
+        {filtering && `${matches.length} ${matches.length === 1 ? "cabinet" : "cabinets"} found`}
+      </p>
+
+      {matches.length === 0 && (
+        <div className="glass mt-4 px-6 py-12 text-center">
+          <p className="text-[19px] font-bold">No cabinets match</p>
+          <p className="mt-1 text-[16px] text-muted">Try another word, or show every cabinet.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setFilter("all");
+              setQuery("");
+            }}
+            className="btn btn-sm btn-tinted mt-5"
+          >
+            Show All
+          </button>
+        </div>
+      )}
+
+      <div
+        id="product-grid"
+        // A new key replays the entrance when the filter changes.
+        key={filter}
+        className="mt-5 grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3"
+      >
+        {visible.map((product, i) => {
+          // Cards already on the page reveal on scroll; ones added by a tap rise
+          // in, but only those that can be on screen at that moment.
+          const first = filter === "all" ? VISIBLE_COUNT : 0;
+          const order = i - first;
+          return (
+            <div
+              key={product.id}
+              className={order < 0 ? "reveal" : order < 6 ? "later rise" : "later"}
+              style={order > 0 && order < 6 ? { animationDelay: `${order * 45}ms` } : undefined}
+            >
+              <ProductCard product={product} />
+            </div>
+          );
+        })}
+      </div>
+
+      {!filtering && products.length > VISIBLE_COUNT && (
+        <div className="mt-8 text-center">
+          <button
+            type="button"
+            onClick={toggle}
+            aria-expanded={open}
+            aria-controls="product-grid"
+            className="btn btn-primary max-[359px]:!px-4 max-[359px]:!text-[15px]"
+          >
+            {open ? "Show Less" : `View All Cabinets (${products.length - VISIBLE_COUNT} more)`}
+            <Icon
+              name="down"
+              strokeWidth={2.4}
+              className={`size-5 transition-transform duration-[400ms] ease-ios ${open ? "rotate-180" : ""}`}
+            />
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

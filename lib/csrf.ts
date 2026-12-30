@@ -1,10 +1,13 @@
+// Browsers set Origin and Host themselves, so another site cannot forge a match.
+// Host is used because request.url holds the server's own address (such as
+// localhost) when the site is published through a tunnel like Tailscale.
 export function isSameOrigin(request: Request) {
-  const requestOrigin = new URL(request.url).origin;
+  const requestHost = request.headers.get("host") ?? new URL(request.url).host;
 
   const origin = request.headers.get("origin");
   if (origin) {
     try {
-      return new URL(origin).origin === requestOrigin;
+      return new URL(origin).host === requestHost;
     } catch {
       return false;
     }
@@ -19,7 +22,7 @@ export function isSameOrigin(request: Request) {
   const referer = request.headers.get("referer");
   if (referer) {
     try {
-      return new URL(referer).origin === requestOrigin;
+      return new URL(referer).host === requestHost;
     } catch {
       return false;
     }

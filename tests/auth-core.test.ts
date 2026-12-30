@@ -68,8 +68,10 @@ describe("session tokens", () => {
 
   it("rejects a tampered signature", () => {
     const token = createSessionToken(ADMIN_USERNAME);
-    const lastChar = token.slice(-1);
-    const tampered = `${token.slice(0, -1)}${lastChar === "A" ? "B" : "A"}`;
+    // Change the first signature character: the last one carries unused base64url
+    // bits, so altering it can still decode to the same signature.
+    const [payload, signature] = token.split(".");
+    const tampered = `${payload}.${signature[0] === "A" ? "B" : "A"}${signature.slice(1)}`;
     assert.equal(verifySessionToken(tampered), null);
   });
 

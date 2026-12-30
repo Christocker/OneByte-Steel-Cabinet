@@ -1,68 +1,23 @@
-"use client";
-
-import { useState } from "react";
-import Reveal from "./Reveal";
-import { FAQS as faqs } from "@/lib/faq";
+import { FAQS } from "@/lib/faq";
+import SectionHeading from "./SectionHeading";
+import { Icon } from "./ui/Icon";
 
 export default function Faq() {
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
-
   return (
-    <section id="faq" className="mx-auto max-w-4xl border-t-2 border-beige-deep px-6 py-20 sm:px-8 sm:py-24">
-      <Reveal className="text-center">
-        <p className="text-sm font-semibold uppercase tracking-[0.3em] text-navy">
-          FAQ
-        </p>
-        <h2 className="mt-3 text-5xl font-bold text-navy sm:text-6xl lg:text-7xl">
-          Frequently Asked Questions
-        </h2>
-      </Reveal>
+    <section id="faq" className="container-page grid gap-7 pb-20 pt-12 sm:pb-28 sm:pt-20 lg:grid-cols-[1fr_1.5fr] lg:gap-14">
+      <SectionHeading eyebrow="FAQ" title="Frequently Asked Questions" />
 
-      <div className="mt-12 space-y-4">
-        {faqs.map((f, i) => {
-          const open = openIndex === i;
-          return (
-            <Reveal
-              key={f.question}
-              className="overflow-hidden rounded-2xl border-2 border-beige-deep bg-beige-soft shadow-lg shadow-navy/15 hover:border-navy/40"
-              delay={i * 80}
-            >
-              <button
-                type="button"
-                onClick={() => setOpenIndex(open ? null : i)}
-                aria-expanded={open}
-                className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
-              >
-                <span className="text-base font-semibold text-navy sm:text-lg">
-                  {f.question}
-                </span>
-                <svg
-                  className={`h-5 w-5 flex-shrink-0 text-navy transition-transform duration-300 ${open ? "rotate-180" : ""}`}
-                  viewBox="0 0 20 20"
-                  fill="currentColor"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M5.3 7.3a1 1 0 011.4 0L10 10.6l3.3-3.3a1 1 0 111.4 1.4l-4 4a1 1 0 01-1.4 0l-4-4a1 1 0 010-1.4z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-              </button>
-
-              <div
-                className={`grid transition-all duration-500 ease-out ${
-                  open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
-                }`}
-              >
-                <div className="overflow-hidden">
-                  <p className="px-6 pb-6 leading-relaxed text-navy/80">
-                    {f.answer}
-                  </p>
-                </div>
-              </div>
-            </Reveal>
-          );
-        })}
+      <div className="glass rows reveal self-start overflow-hidden">
+        {FAQS.map((faq) => (
+          // The shared name keeps one answer open at a time, without JavaScript.
+          <details key={faq.question} name="faq" className="accordion">
+            <summary className="press-row flex min-h-[60px] items-center justify-between gap-4 px-5 py-3.5 text-[17px] font-semibold">
+              {faq.question}
+              <Icon name="down" className="size-5 shrink-0 text-muted" strokeWidth={2.2} />
+            </summary>
+            <p className="px-5 pb-5 text-[16px] leading-relaxed text-muted">{faq.answer}</p>
+          </details>
+        ))}
       </div>
     </section>
   );

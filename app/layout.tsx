@@ -1,13 +1,21 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
-import SmoothScroll from "@/components/SmoothScroll";
 import { getSiteUrl } from "@/lib/site";
 import "./globals.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
+  // Apple devices use their own system font and never need this file.
+  preload: false,
+  // A late font never swaps in and moves the text. Slow first visits keep the
+  // size-matched fallback; later visits use the cached file.
+  display: "optional",
 });
+
+// Runs before first paint: weaker devices and data-saver connections get solid
+// bars in place of live blur.
+const LITE_CHECK = `try{var n=navigator,c=n.connection;if(n.deviceMemory<=2||n.hardwareConcurrency<=2||(c&&c.saveData))document.documentElement.dataset.lite=""}catch(e){}`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
@@ -40,7 +48,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#f4eddd",
+  viewportFit: "cover",
+  themeColor: "#0f2543",
 };
 
 export default function RootLayout({
@@ -49,11 +58,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en-PH" className={`${geistSans.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">
-        <SmoothScroll />
-        {children}
-      </body>
+    <html
+      lang="en-PH"
+      className={geistSans.variable}
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: LITE_CHECK }} />
+      </head>
+      <body>{children}</body>
     </html>
   );
 }
