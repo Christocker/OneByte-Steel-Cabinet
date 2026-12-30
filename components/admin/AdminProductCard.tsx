@@ -5,6 +5,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import type { InventoryProduct } from "@/lib/products";
 import { parseStockValue, MAX_STOCK } from "@/lib/inventory-validation";
 import { MAX_IMAGES } from "@/lib/image-urls";
+import { shrinkPhoto } from "@/lib/shrink-photo";
 import { buildDimensions, parseDimensions, type DimensionUnit } from "@/lib/dimensions";
 import { toTitleCase, capitalizeWordStarts } from "@/lib/product-name";
 import CatalogCardShell from "@/components/CatalogCardShell";
@@ -126,11 +127,12 @@ export default function AdminProductCard({
     showNotice("");
   }
 
-  // Refresh the editable fields from the saved product whenever edit mode opens.
+  // Start from the saved product whenever edit mode opens or closes, so
+  // discarded changes don't keep counting as unsaved.
   const [prevEditing, setPrevEditing] = useState(editing);
   if (editing !== prevEditing) {
     setPrevEditing(editing);
-    if (editing) resetForm();
+    resetForm();
   }
 
   function cancelEdit() {
@@ -154,7 +156,7 @@ export default function AdminProductCard({
     const skipped: string[] = [];
     const remaining = MAX_IMAGES - images.length;
     for (let i = 0; i < files.length; i++) {
-      const file = files[i];
+      const file = await shrinkPhoto(files[i]);
       if (newUrls.length >= remaining) {
         skipped.push(`${file.name} (limit ${MAX_IMAGES} images)`);
         continue;
@@ -172,6 +174,10 @@ export default function AdminProductCard({
       fd.append("product_id", product.id);
       try {
         const res = await fetch("/api/upload", { method: "POST", body: fd });
+        if (res.status === 401) {
+          onUnauthorized();
+          return;
+        }
         if (res.ok) {
           const data = (await res.json()) as { url?: string };
           if (data.url) newUrls.push(data.url);
@@ -623,6 +629,7 @@ export default function AdminProductCard({
         openIndex={lightboxIndex}
         onClose={() => setLightboxIndex(null)}
         label={`${product.name} photo viewer`}
+        group={product.id}
         altPrefix={product.name}
       />
     </>

@@ -379,7 +379,7 @@ and subtle details not in the summaries above.
 
 - **Identity:** "OneByte Steel Cabinets"; selling since 2024; Dasmariñas, Cavite.
 - **Contact:** phone `+63 918 381 1094`; WhatsApp `https://wa.me/639183811094`; Viber
-  `viber://chat?number=%2B639183811094`; Facebook page id `61572768444647`.
+  `viber://chat?number=%2B639183811094`; Facebook page id `61597287062374`.
 - **Location:** coords `14.3389871,120.9322848`; short link `maps.app.goo.gl/hD3GWLsst9YMPEAh6`;
   embedded Google Maps iframe.
 - **Ordering hours (FAQ):** weekdays 5:30 PM onwards; weekends all day. Pickup + delivery available;

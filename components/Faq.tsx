@@ -4,10 +4,10 @@ import { Icon } from "./ui/Icon";
 
 export default function Faq() {
   return (
-    <section id="faq" className="container-page py-14 sm:py-20">
+    <section id="faq" className="container-page grid gap-7 pb-20 pt-12 sm:pb-28 sm:pt-20 lg:grid-cols-[1fr_1.5fr] lg:gap-14">
       <SectionHeading eyebrow="FAQ" title="Frequently Asked Questions" />
 
-      <div className="glass rows reveal mx-auto mt-8 max-w-3xl overflow-hidden">
+      <div className="glass rows reveal self-start overflow-hidden">
         {FAQS.map((faq) => (
           // The shared name keeps one answer open at a time, without JavaScript.
           <details key={faq.question} name="faq" className="accordion">

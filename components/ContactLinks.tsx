@@ -8,12 +8,6 @@ const CHANNELS = [
     path: "M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z",
   },
   {
-    label: "Messenger",
-    href: SITE_CONTACT.messengerUrl,
-    color: "#6d3be0",
-    path: "M12 1.5C5.9 1.5 1.2 5.9 1.2 11.7c0 3 1.3 5.7 3.4 7.5.2.2.3.4.3.7l.1 1.9c0 .6.6 1 1.2.8l2.1-.9c.2-.1.4-.1.6-.1 1 .3 2 .4 3.1.4 6.1 0 10.8-4.4 10.8-10.2S18.1 1.5 12 1.5zm6.5 7.9l-3.2 5c-.5.8-1.6 1-2.4.4l-2.5-1.9c-.2-.2-.5-.2-.8 0l-3.4 2.6c-.4.3-1-.2-.7-.7l3.2-5c.5-.8 1.6-1 2.4-.4l2.5 1.9c.2.2.5.2.8 0l3.4-2.6c.4-.3 1 .2.7.7z",
-  },
-  {
     label: "WhatsApp",
     href: `https://wa.me/${SITE_CONTACT.whatsappNumber}`,
     color: "#128C7E",
@@ -33,6 +27,22 @@ const CHANNELS = [
   },
 ] as const;
 
+/** The rounded app icon for one contact channel. */
+export function ChannelIcon({ label }: { label: (typeof CHANNELS)[number]["label"] }) {
+  const channel = CHANNELS.find((item) => item.label === label);
+  if (!channel) return null;
+  return (
+    <span
+      className="flex size-9 shrink-0 items-center justify-center rounded-[10px] text-white"
+      style={{ backgroundColor: channel.color }}
+    >
+      <svg className="size-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d={channel.path} />
+      </svg>
+    </span>
+  );
+}
+
 /** Every way to reach the store, as an iOS-style grouped list. */
 export default function ContactLinks({ className = "" }: { className?: string }) {
   return (
@@ -46,14 +56,7 @@ export default function ContactLinks({ className = "" }: { className?: string })
             {...(isPhone ? {} : { target: "_blank", rel: "noopener noreferrer" })}
             className="press-row flex min-h-[60px] items-center gap-3.5 px-4 text-[17px] font-medium"
           >
-            <span
-              className="flex size-9 shrink-0 items-center justify-center rounded-[10px] text-white"
-              style={{ backgroundColor: channel.color }}
-            >
-              <svg className="size-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d={channel.path} />
-              </svg>
-            </span>
+            <ChannelIcon label={channel.label} />
             {channel.label}
             <svg
               className="ml-auto size-4 shrink-0 text-muted"

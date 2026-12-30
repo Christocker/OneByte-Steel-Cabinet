@@ -37,38 +37,39 @@ const facts: { title: string; text: string; icon: IconName; tone?: string }[] = 
 
 export default function About() {
   return (
-    <section id="about" className="container-page py-14 sm:py-20">
-      <SectionHeading eyebrow="About Us" title="Who We Are" />
-
-      <div className="mt-8 grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
-        <div className="reveal text-[17px] leading-relaxed text-muted sm:text-lg">
-          <p>
-            OneByte Steel Cabinets sells premium steel cabinets for homes, offices, schools, and
-            businesses. Full glass, full metal, sliding glass, and shelf-type styles — built from
-            heavy-gauge steel to last.
-          </p>
-          <p className="mt-4">
-            Since 2024, we have been selling quality cabinets at the lowest prices, with friendly
-            service from our base in Dasmariñas, Cavite. Whatever you need, we have it.
-          </p>
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <a href="#products" className="btn btn-primary">
-              Browse Products
-            </a>
-            <a
-              href={SITE_CONTACT.facebookUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-tinted"
-            >
-              Message Us on Facebook
-            </a>
+    <section id="about" className="container-page py-12 sm:py-20">
+      <div className="grid gap-8 lg:grid-cols-2 lg:gap-16">
+        <div>
+          <SectionHeading eyebrow="About Us" title="Who We Are" />
+          <div className="reveal mt-4 text-[17px] leading-relaxed text-muted sm:text-lg">
+            <p>
+              OneByte Steel Cabinets sells premium steel cabinets for homes, offices, schools, and
+              businesses. Full glass, full metal, sliding glass, and shelf-type styles — built from
+              heavy-gauge steel to last.
+            </p>
+            <p className="mt-4">
+              Since 2024, we have been selling quality cabinets at the lowest prices, with friendly
+              service from our base in Dasmariñas, Cavite. Whatever you need, we have it.
+            </p>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <a href="#products" className="btn btn-primary">
+                Browse Products
+              </a>
+              <a
+                href={SITE_CONTACT.facebookUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-tinted"
+              >
+                Message Us on Facebook
+              </a>
+            </div>
           </div>
         </div>
 
-        <ul className="glass rows reveal px-4">
+        <ul className="glass rows reveal self-center px-5">
           {facts.map((fact) => (
-            <li key={fact.title} className="flex items-center gap-4 py-3.5">
+            <li key={fact.title} className="flex items-center gap-4 py-4">
               <span className="glass-icon" data-tone={fact.tone}>
                 <Icon name={fact.icon} />
               </span>
@@ -81,9 +82,9 @@ export default function About() {
         </ul>
       </div>
 
-      <div className="glass reveal mt-10 grid gap-5 p-3 lg:grid-cols-2">
-        <div className="p-3 sm:p-5">
-          <h3 className="text-2xl font-bold tracking-tight">Find Us</h3>
+      <div className="glass reveal mt-10 grid gap-3 overflow-hidden lg:mt-14 lg:grid-cols-[1fr_1.25fr]">
+        <div className="p-5 pb-3 sm:p-8">
+          <h3 className="text-[28px] font-bold tracking-tight">Find Us</h3>
           <p className="mt-2 text-[17px] font-semibold text-navy-light">OneByte</p>
           <p className="mt-1 text-[16px] leading-relaxed text-muted">
             Dasmariñas, Cavite — drop by our store or message us anytime for inquiries and quotes.

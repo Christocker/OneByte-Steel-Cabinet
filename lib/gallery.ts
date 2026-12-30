@@ -3,6 +3,7 @@ import { readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import gallerySeed from "@/data/gallery.json";
 import { parseGalleryImage, type GalleryImageInput } from "./gallery-validation";
+import { storageFetch } from "./storage-fetch";
 
 const LOCAL_GALLERY_FILE = path.join(process.cwd(), "data", "gallery.json");
 
@@ -125,7 +126,7 @@ function sortPhotos(photos: GalleryPhoto[]): GalleryPhoto[] {
 }
 
 async function readSupabaseGallery(config: SupabaseConfig): Promise<GalleryPhoto[]> {
-  const response = await fetch(
+  const response = await storageFetch(
     `${config.baseUrl}/rest/v1/cabinet_gallery?select=*&order=sort_order.asc,created_at.asc`,
     { headers: headers(config), cache: "no-store" }
   );
@@ -200,7 +201,7 @@ export async function addGalleryPhoto(input: unknown): Promise<GalleryPhoto> {
       created_at: new Date().toISOString(),
     };
 
-    const response = await fetch(`${config.baseUrl}/rest/v1/cabinet_gallery`, {
+    const response = await storageFetch(`${config.baseUrl}/rest/v1/cabinet_gallery`, {
       method: "POST",
       headers: headers(config, {
         "Content-Type": "application/json",
@@ -259,7 +260,7 @@ export async function deleteGalleryPhoto(id: string): Promise<void> {
       throw new GalleryError("Photo not found.");
     }
 
-    const response = await fetch(
+    const response = await storageFetch(
       `${config.baseUrl}/rest/v1/cabinet_gallery?id=eq.${encodeURIComponent(id)}`,
       { method: "DELETE", headers: headers(config), cache: "no-store" }
     );
@@ -311,7 +312,7 @@ export async function reorderGalleryPhotos(ids: string[]): Promise<GalleryPhoto[
   });
 
   if (config) {
-    const response = await fetch(
+    const response = await storageFetch(
       `${config.baseUrl}/rest/v1/cabinet_gallery?on_conflict=id`,
       {
         method: "POST",

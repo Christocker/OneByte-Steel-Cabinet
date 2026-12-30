@@ -18,6 +18,13 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // The site's own photos rarely change; let phones keep them for a day.
+        source: "/images/(.*)",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },
+        ],
+      },
+      {
         source: "/(.*)",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },

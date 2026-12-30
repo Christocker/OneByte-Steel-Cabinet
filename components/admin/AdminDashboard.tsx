@@ -8,7 +8,7 @@ import type { InventoryProduct } from "@/lib/products";
 import type { GalleryPhoto } from "@/lib/gallery";
 import { assignDisplayNumbers } from "@/lib/item-number";
 import { getAvailability } from "@/lib/availability";
-import { Sheet, type SheetHandle } from "@/components/ui/Dialog";
+import { ConfirmAlert, Sheet, type SheetHandle } from "@/components/ui/Dialog";
 import { Icon } from "@/components/ui/Icon";
 import AdminGallery from "./AdminGallery";
 import AdminProductCard from "./AdminProductCard";
@@ -73,16 +73,23 @@ export default function AdminDashboard({
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [hasUnsavedChanges]);
 
-  function confirmLeave(message: string) {
-    return !hasUnsavedChanges() || window.confirm(message);
-  }
+  const [question, setQuestion] = useState<{
+    title: string;
+    text: string;
+    confirmLabel: string;
+    run: () => void;
+  } | null>(null);
 
   function requestEdit(id: string) {
     const current = editingId;
     if (current && current !== id && dirtyRef.current[current]) {
-      if (!window.confirm("Discard unsaved changes to the product you are editing?")) {
-        return;
-      }
+      setQuestion({
+        title: "Discard changes?",
+        text: "Discard unsaved changes to the product you are editing?",
+        confirmLabel: "Discard",
+        run: () => setEditingId(id),
+      });
+      return;
     }
     setEditingId(id);
   }
@@ -100,8 +107,17 @@ export default function AdminDashboard({
     router.push("/admin/login");
   }
 
+  function requestLogout() {
+    if (!hasUnsavedChanges()) return void logout();
+    setQuestion({
+      title: "Sign out?",
+      text: "You have unsaved changes. Sign out anyway?",
+      confirmLabel: "Sign Out",
+      run: logout,
+    });
+  }
+
   async function logout() {
-    if (!confirmLeave("You have unsaved changes. Sign out anyway?")) return;
     try {
       await fetch("/api/admin/logout", {
         method: "POST",
@@ -240,7 +256,14 @@ export default function AdminDashboard({
   ] as const;
 
   function guardLeave(event: { preventDefault: () => void }) {
-    if (!confirmLeave("You have unsaved changes. Leave anyway?")) event.preventDefault();
+    if (!hasUnsavedChanges()) return;
+    event.preventDefault();
+    setQuestion({
+      title: "Leave this page?",
+      text: "You have unsaved changes. Leave anyway?",
+      confirmLabel: "Leave",
+      run: () => router.push("/"),
+    });
   }
 
   return (
@@ -267,7 +290,7 @@ export default function AdminDashboard({
             >
               View website
             </Link>
-            <button type="button" onClick={logout} className="btn btn-sm btn-tinted">
+            <button type="button" onClick={requestLogout} className="btn btn-sm btn-tinted">
               Sign out
             </button>
           </div>
@@ -406,9 +429,16 @@ export default function AdminDashboard({
           ref={addSheet}
           title="Add New Product"
           onClose={() => setShowAddForm(false)}
-          canClose={() =>
-            !addFormTouched.current || window.confirm("Discard the product you are adding?")
-          }
+          canClose={() => {
+            if (!addFormTouched.current) return true;
+            setQuestion({
+              title: "Discard product?",
+              text: "Discard the product you are adding?",
+              confirmLabel: "Discard",
+              run: () => addSheet.current?.close(),
+            });
+            return false;
+          }}
         >
           <div
             onChange={() => {
@@ -418,6 +448,20 @@ export default function AdminDashboard({
             <ProductForm onSubmit={handleAddProduct} onCancel={() => addSheet.current?.close()} />
           </div>
         </Sheet>
+      )}
+
+      {question && (
+        <ConfirmAlert
+          title={question.title}
+          confirmLabel={question.confirmLabel}
+          onClose={() => setQuestion(null)}
+          onConfirm={() => {
+            setQuestion(null);
+            question.run();
+          }}
+        >
+          {question.text}
+        </ConfirmAlert>
       )}
     </main>
   );

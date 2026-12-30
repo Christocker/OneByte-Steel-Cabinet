@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import ContactLinks from "@/components/ContactLinks";
+import ContactLinks, { ChannelIcon } from "@/components/ContactLinks";
 import ProductCard from "@/components/ProductCard";
 import { Icon } from "@/components/ui/Icon";
 import { getInventoryProductById } from "@/lib/inventory";
 import { getAvailability, getAvailabilityLabel } from "@/lib/availability";
 import { formatPriceDisplay, parseNumericPrice } from "@/lib/format";
-import { getSiteUrl } from "@/lib/site";
+import { getSiteUrl, whatsappInquiryUrl } from "@/lib/site";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -92,6 +92,22 @@ export default async function ProductPage({ params }: RouteParams) {
           Prices and stock may change without prior notice. Message us to confirm
           availability, delivery fee, and pick-up schedule.
         </p>
+
+        <a
+          href={whatsappInquiryUrl(product)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="glass press mt-5 flex min-h-[72px] items-center gap-3.5 px-4"
+        >
+          <ChannelIcon label="WhatsApp" />
+          <span className="min-w-0">
+            <span className="block text-[17px] font-semibold">Ask about this cabinet</span>
+            <span className="block text-[15px] text-muted">
+              Opens WhatsApp with the item already filled in
+            </span>
+          </span>
+          <Icon name="right" className="ml-auto size-4 shrink-0 text-muted" strokeWidth={2.4} />
+        </a>
 
         <section className="mt-8">
           <h2 className="mb-3 px-2 text-[22px] font-bold tracking-tight">Message Us</h2>

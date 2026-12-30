@@ -3,6 +3,7 @@ import path from "node:path";
 import { nextItemNumberFrom } from "./item-number";
 import { MAX_IMAGES } from "./image-urls";
 import { toTitleCase } from "./product-name";
+import { storageFetch } from "./storage-fetch";
 
 const LOCAL_CATALOG_FILE = path.join(process.cwd(), "data", "catalog.json");
 const LOCAL_INVENTORY_FILE = path.join(process.cwd(), "data", "inventory.json");
@@ -91,14 +92,18 @@ let tableEnsured = false;
 
 async function ensureTable(config: SupabaseConfig): Promise<void> {
   if (tableEnsured) return;
-  // Try a simple query to check if the table exists
-  try {
-    const res = await fetch(
-      `${config.baseUrl}/rest/v1/cabinet_products?select=id&limit=1`,
-      { headers: headers(config), cache: "no-store" }
-    );
-    if (res.ok) { tableEnsured = true; return; }
-  } catch { /* table missing */ }
+  const res = await storageFetch(
+    `${config.baseUrl}/rest/v1/cabinet_products?select=id&limit=1`,
+    { headers: headers(config), cache: "no-store" }
+  );
+  if (res.ok) {
+    tableEnsured = true;
+    return;
+  }
+  // Only a missing table is worth creating. Anything else is an outage.
+  if (res.status !== 404) {
+    throw new CatalogError(`Catalog request failed with status ${res.status}.`);
+  }
 
   // Table doesn't exist — create it via Supabase client SQL
   const { createClient } = await import("@supabase/supabase-js");
@@ -152,28 +157,20 @@ function parseRow(row: unknown): CatalogProduct {
   };
 }
 
-async function readSupabaseAll(config: SupabaseConfig): Promise<CatalogProduct[]> {
-  await ensureTable(config);
-  const res = await fetch(
-    `${config.baseUrl}/rest/v1/cabinet_products?select=*&order=item_number.asc`,
-    { headers: headers(config), cache: "no-store" }
-  );
-  if (!res.ok) {
-    throw new CatalogError(`Catalog request failed with status ${res.status}.`);
+async function readSupabaseList(
+  config: SupabaseConfig,
+  activeOnly: boolean
+): Promise<CatalogProduct[]> {
+  const read = () =>
+    storageFetch(
+      `${config.baseUrl}/rest/v1/cabinet_products?select=*${activeOnly ? "&active=eq.true" : ""}&order=item_number.asc`,
+      { headers: headers(config), cache: "no-store" }
+    );
+  let res = await read();
+  if (res.status === 404) {
+    await ensureTable(config);
+    res = await read();
   }
-  const data = (await res.json()) as unknown;
-  if (!Array.isArray(data)) {
-    throw new CatalogError("Catalog storage returned an invalid response.");
-  }
-  return data.map(parseRow);
-}
-
-async function readSupabaseActive(config: SupabaseConfig): Promise<CatalogProduct[]> {
-  await ensureTable(config);
-  const res = await fetch(
-    `${config.baseUrl}/rest/v1/cabinet_products?select=*&active=eq.true&order=item_number.asc`,
-    { headers: headers(config), cache: "no-store" }
-  );
   if (!res.ok) {
     throw new CatalogError(`Catalog request failed with status ${res.status}.`);
   }
@@ -188,7 +185,7 @@ async function readSupabaseOne(
   config: SupabaseConfig,
   id: string
 ): Promise<CatalogProduct | null> {
-  const res = await fetch(
+  const res = await storageFetch(
     `${config.baseUrl}/rest/v1/cabinet_products?select=*&id=eq.${encodeURIComponent(id)}`,
     { headers: headers(config), cache: "no-store" }
   );
@@ -208,7 +205,7 @@ async function writeSupabase(
 ): Promise<unknown> {
   const extra: Record<string, string> = { "Content-Type": "application/json" };
   if (method === "POST") extra.Prefer = "return=representation";
-  const res = await fetch(`${config.baseUrl}/rest/v1/${pathSuffix}`, {
+  const res = await storageFetch(`${config.baseUrl}/rest/v1/${pathSuffix}`, {
     method,
     headers: headers(config, extra),
     body: body ? JSON.stringify(body) : undefined,
@@ -256,14 +253,14 @@ export async function getActiveProducts(): Promise<CatalogProduct[]> {
   const config = getSupabaseConfig();
   // With Supabase configured, read failures must surface instead of silently
   // serving stale local JSON. The local file is a development-only fallback.
-  if (config) return readSupabaseActive(config);
+  if (config) return readSupabaseList(config, true);
   const all = await readLocalAll();
   return all.filter((p) => p.active);
 }
 
 export async function getAllProducts(): Promise<CatalogProduct[]> {
   const config = getSupabaseConfig();
-  if (config) return readSupabaseAll(config);
+  if (config) return readSupabaseList(config, false);
   return readLocalAll();
 }
 
@@ -280,7 +277,7 @@ export async function getNextItemNumber(): Promise<number> {
     await ensureTable(config);
     // Count every row so a deleted product's stored number is never accidentally
     // reused while its removal is still in flight.
-    const res = await fetch(
+    const res = await storageFetch(
       `${config.baseUrl}/rest/v1/cabinet_products?select=item_number&order=item_number.desc&limit=1`,
       { headers: headers(config), cache: "no-store" }
     );

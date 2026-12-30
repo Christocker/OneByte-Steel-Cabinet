@@ -49,6 +49,27 @@ export default function Navbar() {
   const [open, setOpen] = useState<"menu" | "contact" | null>(null);
   const sheet = useRef<SheetHandle>(null);
   const tabIndex = TABS.findIndex((tab) => tab?.href === current);
+  const navRef = useRef<HTMLElement>(null);
+  const markRef = useRef<HTMLSpanElement>(null);
+
+  // Slides the highlight under the current link on desktop.
+  useEffect(() => {
+    const nav = navRef.current;
+    const mark = markRef.current;
+    if (!nav || !mark) return;
+    const place = () => {
+      const link = nav.querySelector<HTMLElement>("[aria-current]");
+      if (!link) return;
+      mark.style.width = `${link.offsetWidth}px`;
+      mark.style.transform = `translateX(${link.offsetLeft}px)`;
+      mark.style.opacity = "1";
+    };
+    place();
+    // Runs again when the web font or the window changes the link widths.
+    const observer = new ResizeObserver(place);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [current]);
 
   return (
     <>
@@ -67,13 +88,22 @@ export default function Navbar() {
             </span>
           </a>
 
-          <nav className="hidden items-center lg:flex" aria-label="Main navigation">
+          <nav
+            ref={navRef}
+            className="relative hidden items-center lg:flex"
+            aria-label="Main navigation"
+          >
+            <span
+              ref={markRef}
+              aria-hidden="true"
+              className="absolute inset-y-0 left-0 rounded-full bg-navy/10 opacity-0 transition-[transform,width,opacity] duration-[450ms] ease-ios"
+            />
             {LINKS.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
                 aria-current={current === link.href ? "true" : undefined}
-                className="press rounded-full px-3.5 py-2.5 text-[15px] font-medium text-muted hover:text-foreground aria-[current]:bg-navy/10 aria-[current]:text-navy"
+                className="press relative rounded-full px-3.5 py-2.5 text-[15px] font-medium text-muted hover:text-foreground aria-[current]:text-navy"
               >
                 {link.label}
               </a>

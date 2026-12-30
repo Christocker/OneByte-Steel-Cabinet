@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import { FormEvent, useRef, useState } from "react";
+import { MAX_IMAGES } from "@/lib/image-urls";
+import { shrinkPhoto } from "@/lib/shrink-photo";
 import { buildDimensions, type DimensionUnit } from "@/lib/dimensions";
 import { formatPriceDisplay } from "@/lib/format";
 import { toTitleCase, capitalizeWordStarts } from "@/lib/product-name";
@@ -69,7 +71,11 @@ export default function ProductForm({ onSubmit, onCancel }: ProductFormProps) {
     const newUrls: string[] = [];
     const skipped: string[] = [];
     for (let i = 0; i < files.length; i++) {
-      const file = files[i];
+      const file = await shrinkPhoto(files[i]);
+      if (images.length + newUrls.length >= MAX_IMAGES) {
+        skipped.push(`${file.name} (limit ${MAX_IMAGES} images)`);
+        continue;
+      }
       if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
         skipped.push(`${file.name} (unsupported type)`);
         continue;

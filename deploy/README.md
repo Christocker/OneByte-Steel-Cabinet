@@ -10,6 +10,8 @@ The site is online only while the laptop is on, awake and connected.
 
 Copy `.env.example` to `.env.local` and fill it in with the same values the Vercel project uses (Vercel → Project → Settings → Environment Variables). Without them the shop would be empty and admin sign-in would not work.
 
+To set or change the admin password, run `deploy/set-admin-password.sh` after installing (step 2). It saves the hash in `.env.local` with every `$` escaped, which Next.js needs, and restarts the site.
+
 `.env.local` is ignored by Git. Never commit it.
 
 ## 2. Install

@@ -41,14 +41,16 @@ export default function CatalogCardShell({
 
   return (
     <article className="glass flex h-full flex-col overflow-hidden">
-      <div className="grid grid-cols-2 gap-2 p-2.5">
+      {/* The photos sit side by side like a pair of cabinet doors. */}
+      <div className="relative grid grid-cols-2 gap-[2px]">
         {thumbnails.map((src, idx) => (
           <button
             key={`${src}-${idx}`}
             type="button"
+            data-photo={`${product.id}:${idx}`}
             onClick={() => onThumbnailClick?.(idx)}
             aria-label={`View ${product.name} photo ${idx + 1} of ${product.images.length} in full size`}
-            className={`press relative w-full overflow-hidden rounded-2xl bg-navy/[0.06] ${
+            className={`group relative w-full overflow-hidden bg-navy/[0.07] -outline-offset-4 ${
               single ? "col-span-2 aspect-[3/2]" : "aspect-[3/4]"
             }`}
           >
@@ -58,22 +60,29 @@ export default function CatalogCardShell({
               fill
               sizes={
                 single
-                  ? "(max-width: 767px) 92vw, (max-width: 1023px) 46vw, 350px"
-                  : "(max-width: 767px) 46vw, (max-width: 1023px) 23vw, 175px"
+                  ? "(max-width: 639px) 94vw, (max-width: 1023px) 47vw, 360px"
+                  : "(max-width: 639px) 47vw, (max-width: 1023px) 24vw, 180px"
               }
-              className={single ? "object-contain" : "object-cover"}
+              className={`photo-zoom ${single ? "object-contain" : "object-cover"}`}
             />
           </button>
         ))}
 
         {product.images.length === 0 && (
-          <div className="col-span-2 flex aspect-[3/2] w-full items-center justify-center rounded-2xl bg-navy/[0.06] text-[15px] font-medium text-muted">
+          <div className="col-span-2 flex aspect-[3/2] w-full items-center justify-center bg-navy/[0.06] text-[15px] font-medium text-muted">
             No image
           </div>
         )}
+
+        <span
+          className={`pointer-events-none absolute left-3 top-3 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[13px] font-semibold shadow-[0_2px_8px_rgb(13_32_62/0.18)] ${getAvailabilityColor(status)}`}
+        >
+          <span className={`status-dot ${getAvailabilityDotColor(status)}`} />
+          {getAvailabilityLabel(status)}
+        </span>
       </div>
 
-      <div className="flex flex-1 flex-col px-4 pb-4 pt-1.5">
+      <div className="flex flex-1 flex-col px-5 pb-5 pt-4">
         <p className="text-[13px] font-semibold text-muted">Item #{itemNumber}</p>
         <Heading className="mt-0.5 text-[19px] font-bold leading-snug tracking-tight">
           {linkToProduct ? (
@@ -89,20 +98,14 @@ export default function CatalogCardShell({
             product.name
           )}
         </Heading>
-        <p className="mt-1 text-[26px] font-bold tracking-tight text-navy-light">
-          {formatPriceDisplay(product.price)}
-        </p>
-        <p className="mb-4 mt-1 text-[15px] font-medium">
-          {product.dimensions} <span className="text-[13px] text-muted">H × W × L</span>
+        <p className="mb-3 mt-1 text-[15px] text-muted">
+          {product.dimensions} <span className="text-[13px]">H × W × L</span>
         </p>
 
-        <div className="mt-auto flex flex-wrap items-center gap-2">
-          <span
-            className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[13px] font-semibold ${getAvailabilityColor(status)}`}
-          >
-            <span className={`status-dot ${getAvailabilityDotColor(status)}`} />
-            {getAvailabilityLabel(status)}
-          </span>
+        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2">
+          <p className="text-[27px] font-bold leading-none tracking-[-0.03em]">
+            {formatPriceDisplay(product.price)}
+          </p>
           {showStock && (
             <span className="rounded-full bg-navy/[0.08] px-3 py-1.5 text-[13px] font-semibold">
               Stock: {product.stock}

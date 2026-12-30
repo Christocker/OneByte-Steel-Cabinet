@@ -1,5 +1,6 @@
 import { readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { cache } from "react";
 import { type InventoryProduct } from "./products";
 import {
   getActiveProducts,
@@ -9,6 +10,7 @@ import {
 } from "./catalog";
 import { assignDisplayNumbers } from "./item-number";
 import { parsePriceValue, parseStockValue } from "./inventory-validation";
+import { storageFetch } from "./storage-fetch";
 
 const LOCAL_INVENTORY_FILE = path.join(process.cwd(), "data", "inventory.json");
 
@@ -148,7 +150,7 @@ async function readSupabaseRows(config: SupabaseConfig) {
     const select = includePrice
       ? "product_id,stock,price,updated_at"
       : "product_id,stock,updated_at";
-    const response = await fetch(
+    const response = await storageFetch(
       `${config.baseUrl}/rest/v1/cabinet_inventory?select=${select}`,
       { headers, cache: "no-store" }
     );
@@ -184,7 +186,7 @@ async function writeSupabaseRow(config: SupabaseConfig, productId: string, stock
       updated_at: new Date().toISOString(),
     };
     if (includePrice && price !== undefined && price.length > 0) body.price = price;
-    const response = await fetch(`${config.baseUrl}/rest/v1/cabinet_inventory?on_conflict=product_id`, {
+    const response = await storageFetch(`${config.baseUrl}/rest/v1/cabinet_inventory?on_conflict=product_id`, {
       method: "POST",
       headers,
       body: JSON.stringify(body),
@@ -220,9 +222,10 @@ function catalogToInventory(product: CatalogProduct, stock: number, priceOverrid
   };
 }
 
-async function buildInventory(catalogProducts: CatalogProduct[]): Promise<InventoryProduct[]> {
-  const config = getSupabaseConfig();
-  const rows = config ? await readSupabaseRows(config) : await readLocalRows();
+function buildInventory(
+  catalogProducts: CatalogProduct[],
+  rows: StoredInventoryRow[]
+): InventoryProduct[] {
   const byProductId = new Map(rows.map((row) => [row.product_id, row]));
 
   // Assign contiguous display numbers over the products in this list. Stored
@@ -236,10 +239,16 @@ async function buildInventory(catalogProducts: CatalogProduct[]): Promise<Invent
 }
 
 // Public storefront and admin dashboard both use this same source so the item
-// numbers they display are always identical.
-export async function getInventory(): Promise<InventoryProduct[]> {
-  return buildInventory(await getActiveProducts());
-}
+// numbers they display are always identical. Cached for one page render only, so
+// a product page and its metadata share a single read.
+export const getInventory = cache(async (): Promise<InventoryProduct[]> => {
+  const config = getSupabaseConfig();
+  const [products, rows] = await Promise.all([
+    getActiveProducts(),
+    config ? readSupabaseRows(config) : readLocalRows(),
+  ]);
+  return buildInventory(products, rows);
+});
 
 export async function getInventoryProductById(
   id: string

@@ -31,12 +31,18 @@ function lockScroll() {
  * Opens a native <dialog> on mount (focus trap, Escape and top layer for free)
  * and returns a close function that plays the exit before calling `onClose`.
  */
-export function useDialog(onClose: () => void) {
+export function useDialog(
+  onClose: () => void,
+  /** Plays a custom exit. Return null to use the standard one. */
+  customExit?: () => Animation | null
+) {
   const el = useRef<HTMLDialogElement>(null);
   const closing = useRef(false);
   const onCloseRef = useRef(onClose);
+  const customExitRef = useRef(customExit);
   useEffect(() => {
     onCloseRef.current = onClose;
+    customExitRef.current = customExit;
   });
 
   useLayoutEffect(() => {
@@ -60,12 +66,14 @@ export function useDialog(onClose: () => void) {
     dialog.dataset.closing = "";
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const slideDown = dialog.classList.contains("sheet") && isPhone();
-    const exit = dialog.animate(
-      slideDown
-        ? { transform: "translate3d(0, 100%, 0)" }
-        : { transform: "scale(0.96)", opacity: 0 },
-      { duration: reduce ? 1 : 240, easing: EASE, fill: "forwards" }
-    );
+    const exit =
+      (reduce ? null : customExitRef.current?.()) ??
+      dialog.animate(
+        slideDown
+          ? { transform: "translate3d(0, 100%, 0)" }
+          : { transform: "scale(0.96)", opacity: 0 },
+        { duration: reduce ? 1 : 240, easing: EASE, fill: "forwards" }
+      );
     // Browsers may pause animations in the background; never wait forever.
     void Promise.race([
       exit.finished.catch(() => {}),

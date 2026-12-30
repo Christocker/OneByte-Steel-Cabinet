@@ -26,6 +26,7 @@ export default function ProductCard({
 
       <PhotoLightbox
         images={product.images}
+        group={product.id}
         openIndex={openIndex}
         onClose={() => setOpenIndex(null)}
         label={`${product.name} photo viewer`}

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { storageFetch } from "@/lib/storage-fetch";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,7 +28,7 @@ export async function GET() {
 
   try {
     // Read-only reachability probe; never mutates data.
-    const res = await fetch(
+    const res = await storageFetch(
       `${config.baseUrl}/rest/v1/cabinet_products?select=id&limit=1`,
       { headers, cache: "no-store" }
     );

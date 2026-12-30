@@ -22,6 +22,8 @@ type ViewerProps = {
   onClose: () => void;
   label?: string;
   altPrefix?: string;
+  /** Matches the thumbnails' `data-photo="<group>:<index>"`. */
+  group?: string;
 };
 
 type Point = { x: number; y: number };
@@ -51,13 +53,16 @@ function Viewer({
   onClose,
   label = "Photo viewer",
   altPrefix = "Photo",
+  group,
 }: ViewerProps & { startIndex: number }) {
-  const { el, close, closing } = useDialog(onClose);
+  const { el, close, closing } = useDialog(onClose, flyBack);
   const [index, setIndex] = useState(() => clamp(startIndex, 0, images.length - 1));
   const [zoomed, setZoomed] = useState(false);
 
   const trackRef = useRef<HTMLDivElement>(null);
   const indexRef = useRef(index);
+  // Where the track is heading, so quick repeated presses each count.
+  const targetRef = useRef(index);
   const view = useRef({ zoom: 1, x: 0, y: 0 });
   const pointers = useRef(new Map<number, Point>());
   const gesture = useRef<Gesture | null>(null);
@@ -118,11 +123,51 @@ function Viewer({
     [setView]
   );
 
+  /** The thumbnail for a photo, if it is on screen behind the viewer. */
+  function thumbnail(i: number) {
+    const thumb = group
+      ? document.querySelector<HTMLElement>(`[data-photo="${CSS.escape(group)}:${i}"]`)
+      : null;
+    const rect = thumb?.getBoundingClientRect();
+    if (!thumb || !rect || rect.bottom < 0 || rect.top > window.innerHeight) return null;
+    return { rect, img: thumb.querySelector("img") };
+  }
+
+  /** Moves the photo exactly over its thumbnail. */
+  function overThumbnail(i: number): string | null {
+    const thumb = thumbnail(i);
+    const box = photo(i);
+    if (!thumb?.img?.naturalWidth || !box) return null;
+    const { naturalWidth, naturalHeight } = thumb.img;
+    const fit = Math.min(box.offsetWidth / naturalWidth, box.offsetHeight / naturalHeight);
+    const scale = Math.max(
+      thumb.rect.width / (naturalWidth * fit),
+      thumb.rect.height / (naturalHeight * fit)
+    );
+    const x = thumb.rect.left + thumb.rect.width / 2 - window.innerWidth / 2;
+    const y = thumb.rect.top + thumb.rect.height / 2 - window.innerHeight / 2;
+    return `translate3d(${x}px, ${y}px, 0) scale(${scale})`;
+  }
+
+  /** Closing returns the photo to its thumbnail. */
+  function flyBack(): Animation | null {
+    const box = photo();
+    const to = overThumbnail(indexRef.current);
+    if (!box || !to) return null;
+    const options = { duration: 300, easing: EASE, fill: "forwards" } as const;
+    for (const part of el.current?.querySelectorAll(".viewer-shade, .viewer-controls") ?? []) {
+      part.animate({ opacity: 0 }, options);
+    }
+    box.animate([{ offset: 0.6, opacity: 1 }, { opacity: 0 }], { ...options, easing: "linear" });
+    return box.animate({ transform: to }, options);
+  }
+
   const goTo = useCallback(
     (target: number) => {
       const track = trackRef.current;
       const next = clamp(target, 0, images.length - 1);
-      if (!track || next === indexRef.current) return;
+      if (!track || next === targetRef.current) return;
+      targetRef.current = next;
       if (view.current.zoom > 1) setView(1, 0, 0);
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       // The track can't scroll while zoomed; unlock it before moving.
@@ -139,6 +184,22 @@ function Viewer({
   useLayoutEffect(() => {
     const track = trackRef.current;
     if (track) track.scrollTo({ left: indexRef.current * track.clientWidth, behavior: "instant" });
+
+    const box = photo();
+    const img = thumbnail(indexRef.current)?.img;
+    // The thumbnail fills in until the full photo has loaded.
+    if (box && img?.currentSrc) box.style.backgroundImage = `url("${img.currentSrc}")`;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const from = overThumbnail(indexRef.current);
+    const start = from
+      ? { transform: from, opacity: 0.4 }
+      : { transform: "scale(0.94)", opacity: 0 };
+    box?.animate([start, { opacity: 1, offset: 0.25 }, { transform: "none" }], {
+      duration: 420,
+      easing: EASE,
+    });
+    // Runs once, when the viewer opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -146,7 +207,13 @@ function Viewer({
     if (!track) return;
 
     let frame = 0;
+    let settled = 0;
     const onScroll = () => {
+      // Once the track rests (after a swipe or a press), that photo is the target.
+      window.clearTimeout(settled);
+      settled = window.setTimeout(() => {
+        targetRef.current = indexRef.current;
+      }, 150);
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
@@ -175,7 +242,7 @@ function Viewer({
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       event.preventDefault();
-      goTo(indexRef.current + (event.key === "ArrowLeft" ? -1 : 1));
+      goTo(targetRef.current + (event.key === "ArrowLeft" ? -1 : 1));
     };
     // Keep the same photo in place when the phone rotates.
     const resize = new ResizeObserver(() => {
@@ -190,6 +257,7 @@ function Viewer({
     resize.observe(track);
     return () => {
       cancelAnimationFrame(frame);
+      window.clearTimeout(settled);
       track.removeEventListener("scroll", onScroll);
       track.removeEventListener("wheel", onWheel);
       track.removeEventListener("touchmove", onTouchMove);
@@ -213,6 +281,8 @@ function Viewer({
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
     if (closing.current || (event.pointerType === "mouse" && event.button !== 0)) return;
     if (pointers.current.size >= 2) return;
+    // A finger takes over from any button or key press still in progress.
+    targetRef.current = indexRef.current;
     const point = { x: event.clientX, y: event.clientY };
     pointers.current.set(event.pointerId, point);
     if (pointers.current.size === 2) {
@@ -332,6 +402,7 @@ function Viewer({
         close();
       }}
     >
+      <div className="viewer-shade" />
       <div
         ref={trackRef}
         className="viewer-track"
@@ -344,7 +415,7 @@ function Viewer({
       >
         {images.map((src, i) => (
           <div key={`${src}-${i}`} className="viewer-slide">
-            <div className="relative h-full w-full">
+            <div className="relative h-full w-full bg-contain bg-center bg-no-repeat">
               {/* Only the current photo and its neighbours are kept in memory. */}
               {Math.abs(i - index) <= 1 && (
                 <Image
@@ -362,63 +433,65 @@ function Viewer({
         ))}
       </div>
 
-      <button
-        type="button"
-        data-autofocus
-        onClick={close}
-        aria-label="Close photo viewer"
-        className="viewer-button press absolute right-4 top-[max(16px,env(safe-area-inset-top))]"
-      >
-        <Icon name="close" className="size-5" strokeWidth={2.4} />
-      </button>
+      <div className="viewer-controls">
+        <button
+          type="button"
+          data-autofocus
+          onClick={close}
+          aria-label="Close photo viewer"
+          className="viewer-button press absolute right-4 top-[max(16px,env(safe-area-inset-top))]"
+        >
+          <Icon name="close" className="size-5" strokeWidth={2.4} />
+        </button>
 
-      {images.length > 1 && (
-        <>
-          <p
-            aria-live="polite"
-            className="viewer-button pointer-events-none absolute left-4 top-[max(16px,env(safe-area-inset-top))] px-4 text-[15px] font-semibold tabular-nums"
-          >
-            {index + 1} / {images.length}
-          </p>
+        {images.length > 1 && (
+          <>
+            <p
+              aria-live="polite"
+              className="viewer-button pointer-events-none absolute left-4 top-[max(16px,env(safe-area-inset-top))] px-4 text-[15px] font-semibold tabular-nums"
+            >
+              {index + 1} / {images.length}
+            </p>
+            <button
+              type="button"
+              onClick={() => goTo(targetRef.current - 1)}
+              disabled={index === 0}
+              aria-label="Previous photo"
+              className="viewer-button press absolute left-4 top-1/2 -mt-[22px] hidden disabled:opacity-30 sm:flex"
+            >
+              <Icon name="left" className="size-5" strokeWidth={2.4} />
+            </button>
+            <button
+              type="button"
+              onClick={() => goTo(targetRef.current + 1)}
+              disabled={index === images.length - 1}
+              aria-label="Next photo"
+              className="viewer-button press absolute right-4 top-1/2 -mt-[22px] hidden disabled:opacity-30 sm:flex"
+            >
+              <Icon name="right" className="size-5" strokeWidth={2.4} />
+            </button>
+          </>
+        )}
+
+        <div className="absolute inset-x-0 bottom-[max(18px,env(safe-area-inset-bottom))] mx-auto flex w-fit gap-2">
           <button
             type="button"
-            onClick={() => goTo(index - 1)}
-            disabled={index === 0}
-            aria-label="Previous photo"
-            className="viewer-button press absolute left-4 top-1/2 -mt-[22px] hidden disabled:opacity-30 sm:flex"
+            onClick={() => zoomAt(view.current.zoom - 0.75, null)}
+            disabled={!zoomed}
+            aria-label="Zoom out"
+            className="viewer-button press disabled:opacity-40"
           >
-            <Icon name="left" className="size-5" strokeWidth={2.4} />
+            <Icon name="minus" className="size-5" strokeWidth={2.4} />
           </button>
           <button
             type="button"
-            onClick={() => goTo(index + 1)}
-            disabled={index === images.length - 1}
-            aria-label="Next photo"
-            className="viewer-button press absolute right-4 top-1/2 -mt-[22px] hidden disabled:opacity-30 sm:flex"
+            onClick={() => zoomAt(view.current.zoom + 0.75, null)}
+            aria-label="Zoom in"
+            className="viewer-button press"
           >
-            <Icon name="right" className="size-5" strokeWidth={2.4} />
+            <Icon name="plus" className="size-5" strokeWidth={2.4} />
           </button>
-        </>
-      )}
-
-      <div className="absolute inset-x-0 bottom-[max(18px,env(safe-area-inset-bottom))] mx-auto flex w-fit gap-2">
-        <button
-          type="button"
-          onClick={() => zoomAt(view.current.zoom - 0.75, null)}
-          disabled={!zoomed}
-          aria-label="Zoom out"
-          className="viewer-button press disabled:opacity-40"
-        >
-          <Icon name="minus" className="size-5" strokeWidth={2.4} />
-        </button>
-        <button
-          type="button"
-          onClick={() => zoomAt(view.current.zoom + 0.75, null)}
-          aria-label="Zoom in"
-          className="viewer-button press"
-        >
-          <Icon name="plus" className="size-5" strokeWidth={2.4} />
-        </button>
+        </div>
       </div>
     </dialog>
   );

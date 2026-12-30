@@ -3,6 +3,8 @@
 import Image from "next/image";
 import { useRef, useState, type DragEvent } from "react";
 import { motion, useReducedMotion } from "motion/react";
+import { ConfirmAlert } from "@/components/ui/Dialog";
+import { shrinkPhoto } from "@/lib/shrink-photo";
 import type { GalleryPhoto } from "@/lib/gallery";
 import { Icon } from "@/components/ui/Icon";
 
@@ -45,6 +47,7 @@ export default function AdminGallery({
   const [editing, setEditing] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState<GalleryPhoto | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
   const [savingOrder, setSavingOrder] = useState(false);
@@ -74,7 +77,7 @@ export default function AdminGallery({
       const skipped: string[] = [];
 
       for (let i = 0; i < files.length; i++) {
-        const file = files[i];
+        const file = await shrinkPhoto(files[i]);
 
         if (!ALLOWED_TYPES.includes(file.type)) {
           skipped.push(`${file.name} (unsupported type)`);
@@ -173,8 +176,6 @@ export default function AdminGallery({
 
   async function removePhoto(photo: GalleryPhoto) {
     if (removingId) return;
-    if (!window.confirm("Remove this photo from the public gallery?")) return;
-
     setRemovingId(photo.id);
     showNotice("");
 
@@ -416,7 +417,7 @@ export default function AdminGallery({
                 {editing && (
                   <button
                     type="button"
-                    onClick={() => removePhoto(photo)}
+                    onClick={() => setConfirmRemove(photo)}
                     disabled={removingId === photo.id || savingOrder}
                     draggable={false}
                     aria-label={`Remove gallery photo ${index + 1}`}
@@ -459,6 +460,20 @@ export default function AdminGallery({
             </label>
           )}
         </div>
+      )}
+
+      {confirmRemove && (
+        <ConfirmAlert
+          title="Remove photo?"
+          confirmLabel="Remove"
+          onClose={() => setConfirmRemove(null)}
+          onConfirm={() => {
+            setConfirmRemove(null);
+            void removePhoto(confirmRemove);
+          }}
+        >
+          Remove this photo from the public gallery?
+        </ConfirmAlert>
       )}
     </section>
   );

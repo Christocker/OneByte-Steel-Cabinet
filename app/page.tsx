@@ -34,38 +34,40 @@ export default function Home() {
         <Faq />
       </main>
 
-      <footer
-        id="contact"
-        className="container-page pb-[calc(110px+env(safe-area-inset-bottom))] pt-14 sm:pt-20 lg:pb-12"
-      >
-        <SectionHeading eyebrow="Get in Touch" title="Contact Us">
-          <p>
-            Message us now for inquiries and quotes — we reply as fast as we can. Choose your
-            preferred way to reach us.
-          </p>
-        </SectionHeading>
+      <footer id="contact" className="steel rounded-t-[36px] sm:rounded-t-[52px]">
+        <div className="container-page pb-[calc(112px+env(safe-area-inset-bottom))] pt-16 sm:pt-24 lg:pb-14">
+          <div className="grid gap-8 lg:grid-cols-2 lg:gap-16">
+            <SectionHeading eyebrow="Get in Touch" title="Contact Us" dark>
+              <p>
+                Message us now for inquiries and quotes — we reply as fast as we can. Choose your
+                preferred way to reach us.
+              </p>
+            </SectionHeading>
+            <ContactLinks className="reveal text-foreground" />
+          </div>
 
-        <ContactLinks className="mx-auto mt-8 max-w-xl" />
-
-        <div className="mt-12 text-center">
-          <Image
-            src="/images/logo/onebyte-logo.jpg"
-            alt="OneByte Steel Cabinets logo"
-            width={64}
-            height={64}
-            className="mx-auto size-16 rounded-[18px]"
-          />
-          <p className="mt-3 text-[17px] font-bold">OneByte Steel Cabinets</p>
-          <p className="mt-1 text-[15px] text-muted">Selling since 2024 · Dasmariñas, Cavite</p>
-          <p className="mt-1 text-[15px] font-semibold">Store hours: {SITE_CONTACT.hoursSummary}</p>
-          <p className="mt-1 text-[13px] text-muted">{SITE_CONTACT.responseNote}</p>
-          <Link
-            href="/admin"
-            prefetch={false}
-            className="mt-4 inline-flex min-h-11 items-center px-4 text-[13px] text-muted hover:text-navy"
-          >
-            Admin
-          </Link>
+          <div className="mt-14 flex flex-col gap-5 border-t border-white/15 pt-8 sm:flex-row sm:items-center">
+            <Image
+              src="/images/logo/onebyte-logo.jpg"
+              alt="OneByte Steel Cabinets logo"
+              width={64}
+              height={64}
+              className="size-16 shrink-0 rounded-[18px]"
+            />
+            <div className="text-[15px] leading-relaxed text-white/75">
+              <p className="text-[17px] font-bold text-white">OneByte Steel Cabinets</p>
+              <p>Selling since 2024 · Dasmariñas, Cavite</p>
+              <p className="font-semibold text-white">Store hours: {SITE_CONTACT.hoursSummary}</p>
+              <p>{SITE_CONTACT.responseNote}</p>
+            </div>
+            <Link
+              href="/admin"
+              prefetch={false}
+              className="inline-flex min-h-11 items-center self-start text-[15px] text-white/75 hover:text-white sm:ml-auto sm:self-end sm:px-2"
+            >
+              Admin
+            </Link>
+          </div>
         </div>
       </footer>
     </>
